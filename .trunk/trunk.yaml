@@ -43,7 +43,7 @@ lint:
     - bandit@1.9.4
     - black@26.10.1
     - checkov@3.4.11
-    - cspell@10.5.2
+    - cspell@10.6.0
     - git-diff-check
     - isort@9.0.2
     - ktlint@1.8.0
