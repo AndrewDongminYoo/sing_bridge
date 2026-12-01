@@ -28,10 +28,17 @@ On 2026-12-01 I also decided, beyond those conditions:
 
 ### Catalog
 
-- The app ships a catalog of licensed songs. Each entry has: title, artist, the official YouTube video ID, timed original lines, an optional hand-written Hangul line per original line, a display mode (`original-with-hangul` or `original-only`), and credit text.
-- The release catalog lives in a separate private repository and is read at build time from a local path, in the same way as `youtubeDataApiKey` from `local.properties`. Lyric text never enters this public repository.
-- Without the private catalog, the build uses a sample catalog made of original example sentences. CI and contributors use the sample catalog.
-- The lyric text in the built app is obfuscated, so it is not readable as a plain asset.
+- The app has a catalog of licensed songs. Each entry has: title, artist, the official YouTube video ID, timed original lines, an optional hand-written Hangul line per original line, a display mode (`original-with-hangul` or `original-only`), and credit text.
+- The song list (title, artist, video ID, display mode, credits) is separate from the lyric lines. The app reads lyric lines for one song at a time through one interface, so the lyric source can change without touching the screens.
+- How licensed lyrics reach the app is decided before the first licensed song ships, from the final license text: either inside the app, obfuscated so they are not readable as a plain asset, or from a server that checks the song's license state, territory, term, and the user's access before it returns them, with no disk cache. A server also allows a song to be withdrawn without an app update.
+- Licensed song data lives in a separate private repository. Lyric text never enters this public repository.
+- Development builds and CI use a sample catalog made of original example sentences. A release build fails when the private catalog is missing, so a store build never ships the sample catalog.
+- For a song in `original-only` mode, the Hangul lines are not delivered to the app at all.
+
+### Video checks
+
+- Before a song enters the catalog, its video is checked: it is not made for kids, and the embedded player plays it in South Korea on both iOS and Android.
+- When a catalog video cannot play, the app stops practice for that song and says so. It never substitutes another video.
 
 ### 노래 찾기
 
@@ -47,6 +54,8 @@ On 2026-12-01 I also decided, beyond those conditions:
 
 - Saved practices, the single practice save, and share codes are removed.
 - At runtime the app does not write lyric text to `localStorage` or to any other storage the user can reach, and offers no export of lyrics. The timing offset for the current song lasts only for the session.
+- The update deletes the saved practices that earlier versions stored in `localStorage`, because they hold LRCLIB lyric text and pronunciation layers. A share code from an earlier version opens nothing and shows that sharing has ended.
+- After the update, **연습** still plays the bundled sample or the last imported song, and **내 노래** still imports the user's own audio and LRC files.
 
 ### Credits
 
@@ -61,8 +70,9 @@ On 2026-12-01 I also decided, beyond those conditions:
 
 ### Display counts
 
-- The app counts lyric displays per song and sends the counts through an analytics SDK.
-- Provisional unit: one display per song for each playback session in which the lyrics were visible. The unit affects the per-display royalty, so the follow-up spec confirms it with the rights holder before it is final.
+- The app counts lyric displays per song and sends the counts through an analytics SDK. Total app MAU comes from App Store Connect and Google Play Console, separately from these counts.
+- Provisional unit: one display per song for each playback session in which the lyrics were visible. The unit affects the royalty above the MAU cap, so the follow-up spec lists the cases (lyrics read and closed before playback, pause, section repeat, closing and reopening the same song) and confirms them with the rights holder in writing before the unit is final.
+- Resent counts are deduplicated. Lyric text never appears in analytics events, logs, or crash reports.
 - This is the last step before release; the SDK choice is decided in the same follow-up spec.
 
 ### Project scope text
@@ -71,16 +81,18 @@ On 2026-12-01 I also decided, beyond those conditions:
 
 ## Delivery order
 
-1. Catalog, sample catalog, catalog list on **노래 찾기**, and credits screen; LRCLIB and YouTube search removed.
-2. AI pronunciation path, saving, and sharing removed.
+1. Catalog with the lyric source interface, sample catalog, catalog list on **노래 찾기**, video failure handling, and credits; LRCLIB and YouTube search removed.
+2. AI pronunciation path, saving, and sharing removed, with the deletion of earlier saved practices.
 3. Subscription (follow-up spec).
 4. Display counts (follow-up spec).
 
-Issues for the AI pronunciation path (#21, #23, #50, #51, #52, #53) become obsolete with this decision and are closed as not planned when this spec merges, each with a pointer to #120.
+Issues for the AI pronunciation path (#21, #50, #51, #52, #53) become obsolete with this decision and are closed as not planned when this spec merges, each with a pointer to #120. The Spanish pronunciation experiment (#23) is already closed.
 
 ## Acceptance
 
-- A build without the private catalog shows only the sample catalog, and `rg` over the repository finds no licensed lyric text.
+- A development build without the private catalog shows only the sample catalog, a release build without it fails, and `rg` over the repository finds no licensed lyric text.
+- After updating from an earlier version, no saved practice remains in `localStorage`, and an old share code opens nothing.
+- With the lyric source returning nothing, the practice screen still plays the video and shows no lyrics.
 - On Android and iOS, **노래 찾기** lists the catalog, a selected song plays with synchronized lyrics, and the Hangul line follows the song's display mode.
 - No request to `lrclib.net`, the YouTube Data API, or the pronunciation server is made, and no lyric text appears in `localStorage` after playing a song.
 - The practice screen shows the playing song's credit text, and the credits screen shows each catalog song's credit text.
