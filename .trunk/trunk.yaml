@@ -12,7 +12,7 @@ plugins:
 runtimes:
   enabled:
     - python@3.14.4
-    - node@22.16.0
+    - node@22.18.0
     - java@23.0.1
 lint:
   definitions:
