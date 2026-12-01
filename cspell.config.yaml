@@ -29,6 +29,8 @@ dictionaries:
   - project-terms
 ignoreWords:
   - UDID # Apple device identifier; a bundled dictionary suggests "uuid"
+ignoreRegExpList:
+  - 'GHSA(-[0-9a-z]{4}){3}' # GitHub security advisory IDs
 overrides:
   - filename:
       - tools/test-youtube.mjs
