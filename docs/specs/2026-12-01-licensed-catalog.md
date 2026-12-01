@@ -50,7 +50,9 @@ On 2026-12-01 I also decided, beyond those conditions:
 
 ### Credits
 
+- The practice screen shows the current song's credit text in its song information area, next to the lyrics.
 - A credits screen lists each catalog song with its credit text. It is reachable from the practice screen and from the app's settings or information area.
+- The first license's revised terms (2026-12-01) accept credits in either place; showing them in both keeps each song covered whichever place a later license names.
 
 ### Subscription
 
@@ -74,12 +76,12 @@ On 2026-12-01 I also decided, beyond those conditions:
 3. Subscription (follow-up spec).
 4. Display counts (follow-up spec).
 
-Issues for the AI pronunciation path (#21, #23, #50, #51, #52, #53) become obsolete after step 2 and are closed then with a pointer to this spec.
+Issues for the AI pronunciation path (#21, #23, #50, #51, #52, #53) become obsolete with this decision and are closed as not planned when this spec merges, each with a pointer to #120.
 
 ## Acceptance
 
 - A build without the private catalog shows only the sample catalog, and `rg` over the repository finds no licensed lyric text.
 - On Android and iOS, **노래 찾기** lists the catalog, a selected song plays with synchronized lyrics, and the Hangul line follows the song's display mode.
 - No request to `lrclib.net`, the YouTube Data API, or the pronunciation server is made, and no lyric text appears in `localStorage` after playing a song.
-- The credits screen shows each catalog song's credit text.
+- The practice screen shows the playing song's credit text, and the credits screen shows each catalog song's credit text.
 - `./gradlew :shared:jvmTest`, `node --test tools/test-youtube.mjs`, the Android debug build and lint, and the iOS simulator build pass.
