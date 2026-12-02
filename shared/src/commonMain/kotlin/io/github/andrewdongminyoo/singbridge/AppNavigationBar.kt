@@ -28,7 +28,7 @@ fun AppNavigationBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
             },
             containerColor = Color(0xFFFAF7F0),
         ) {
-            listOf("노래 찾기", "연습", "내 노래").forEachIndexed { index, title ->
+            listOf("노래 찾기", "파일 연습", "내 노래").forEachIndexed { index, title ->
                 NavigationBarItem(
                     selected = selectedIndex == index,
                     onClick = { onSelect(index) },
