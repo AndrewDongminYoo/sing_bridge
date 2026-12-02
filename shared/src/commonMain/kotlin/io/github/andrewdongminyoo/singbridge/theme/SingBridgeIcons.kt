@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 
 // Material Symbols Outlined (Apache-2.0): https://github.com/google/material-design-icons/tree/master/symbols/web
+// Bundled license: composeResources/files/LICENSE-material-symbols.txt.
 internal object SingBridgeIcons {
     val folderOpen = materialSymbol(
         "FolderOpen",
