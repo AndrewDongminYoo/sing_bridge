@@ -42,7 +42,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -154,10 +156,16 @@ fun App(
     val session = remember(player, track) { PracticeSession(track, player) }
     var state by remember(session) { mutableStateOf(session.screenState(player.snapshot())) }
     var draggedPosition by remember(session) { mutableStateOf<Float?>(null) }
+    var scrollRequest by remember(session) { mutableIntStateOf(0) }
+    var previousSelectedLine by remember(session) { mutableIntStateOf(state.selectedLine) }
     val listState = rememberLazyListState()
     fun update(action: () -> Unit) {
         action()
         state = session.screenState(player.snapshot())
+    }
+    fun movePhrase(action: () -> Unit) {
+        update(action)
+        scrollRequest++
     }
     LaunchedEffect(session, suspended) {
         while (isActive) {
@@ -165,13 +173,34 @@ fun App(
             delay(80)
         }
     }
-    val playingLine = if (state.playback.isPlaying) track.activeLineAt(state.playback.positionMs) else null
-    val controlsEnabled = !suspended && state.playback.isReady && state.playback.error == null
+    val playingLine by remember(session) {
+        derivedStateOf {
+            val playback = state.playback
+            if (playback.isPlaying) track.activeLineAt(playback.positionMs) else null
+        }
+    }
+    val error = state.playback.error
+    val firstLyricIndex = if (error == null) 1 else 2
+    val controlsEnabled = !suspended && state.playback.isReady && error == null
+    // A gesture can cancel one scroll without cancelling future keyed effects.
     LaunchedEffect(session) { listState.scrollToItem(0) }
+    LaunchedEffect(error) {
+        if (error != null) listState.scrollToItem(1)
+    }
     LaunchedEffect(playingLine) {
-        if (playingLine != null) {
-            val firstLyric = if (state.playback.error == null) 1 else 2
-            listState.animateScrollToItem(firstLyric + playingLine)
+        if (error == null) playingLine?.let { listState.animateScrollToItem(firstLyricIndex + it) }
+    }
+    LaunchedEffect(scrollRequest) {
+        if (scrollRequest != 0 && error == null && playingLine == null) {
+            listState.animateScrollToItem(firstLyricIndex + state.selectedLine)
+        }
+    }
+    LaunchedEffect(state.selectedLine) {
+        val selectedLine = state.selectedLine
+        val selectionChanged = selectedLine != previousSelectedLine
+        previousSelectedLine = selectedLine
+        if (selectionChanged && error == null && !state.playback.isPlaying) {
+            listState.animateScrollToItem(firstLyricIndex + selectedLine)
         }
     }
 
@@ -190,8 +219,8 @@ fun App(
                         draggedPosition?.let { position -> update { session.seekTo(position.toLong()) } }
                         draggedPosition = null
                     },
-                    onPrevious = { update(session::previousLine) },
-                    onNext = { update(session::nextLine) },
+                    onPrevious = { movePhrase(session::previousLine) },
+                    onNext = { movePhrase(session::nextLine) },
                     onTogglePlayback = { update(session::togglePlayback) },
                     onToggleRepeat = { update(session::toggleRepeat) },
                     onToggleLyrics = { update(session::toggleLyrics) },
@@ -271,7 +300,7 @@ fun App(
                             line = line,
                             index = index,
                             playing = playingLine == index,
-                            isNext = playingLine != null && index == playingLine + 1,
+                            isNext = playingLine?.let { index == it + 1 } == true,
                             isSelected = state.selectedLine == index,
                             isRepeating = state.repeatEnabled && state.selectedLine == index,
                             hidden = state.lyricsHidden,
@@ -445,7 +474,11 @@ private fun PracticePlayerCard(
             }
             Column(Modifier.weight(1f).padding(top = SingBridgeDimensions.space4)) {
                 Text(
-                    "${formatTime(playback.positionMs)} / ${formatTime(durationMs)}",
+                    when {
+                        playback.error != null -> "재생 불가"
+                        !playback.isReady -> "음원 준비 중"
+                        else -> "${formatTime(playback.positionMs)} / ${formatTime(durationMs)}"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                 )
                 val progressColors = SliderDefaults.colors(
