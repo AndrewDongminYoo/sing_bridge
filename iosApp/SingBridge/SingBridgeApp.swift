@@ -64,6 +64,15 @@ private final class PracticeTabController: UITabBarController, UITabBarControlle
         home.tabBarItem = UITabBarItem(title: "파일 연습", image: UIImage(systemName: "music.mic"), tag: 1)
         songs.tabBarItem = UITabBarItem(title: "내 노래", image: UIImage(systemName: "music.note.list"), tag: 2)
         viewControllers = [youtube, home, songs]
+        #if DEBUG
+        // Allow headless screenshots to select a tab without persisting it.
+        let defaults = UserDefaults.standard
+        let initialTabKey = "SingBridgeInitialTab"
+        if defaults.volatileDomain(forName: UserDefaults.argumentDomain)[initialTabKey] != nil {
+            let tab = defaults.integer(forKey: initialTabKey)
+            if viewControllers?.indices.contains(tab) == true { selectedIndex = tab }
+        }
+        #endif
         tabBar.tintColor = UIColor(red: 0.14, green: 0.37, blue: 0.32, alpha: 1)
         importer.onImported = { [weak self] in self?.selectPractice() }
         updateVisibility()
