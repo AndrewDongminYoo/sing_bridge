@@ -165,6 +165,7 @@ function fixture({ playable = true, timeline } = {}) {
       Player: class {
         constructor(id, options) {
           this.options = options;
+          this.videoId = options.videoId;
           this.position = 10;
           this.duration = 100;
           this.pauses = 0;
@@ -182,6 +183,9 @@ function fixture({ playable = true, timeline } = {}) {
         }
         destroy() {
           this.destroyed = true;
+        }
+        getVideoUrl() {
+          return 'https://www.youtube.com/watch?v=' + this.videoId;
         }
         getCurrentTime() {
           return this.position;
@@ -230,6 +234,11 @@ function fixture({ playable = true, timeline } = {}) {
     },
     tick() {
       intervals.forEach((fn) => fn());
+    },
+    activeRow() {
+      return element('lyrics-timing').children.find(
+        (n) => n.attributes['aria-current'] === 'true',
+      );
     },
     currentLyric() {
       return (
@@ -500,6 +509,7 @@ test('hidden lyrics and out-of-range positions cannot seek or highlight stale li
   assert.deepEqual(p.seek, [100, true]);
   f.tick();
   assert.equal(f.currentLyric(), '');
+  assert.equal(f.activeRow(), undefined);
 });
 
 test('signed session offset controls seek and highlighting but resets on song change', async () => {
@@ -558,7 +568,9 @@ test('background, hidden document, hidden player and credits pause playback', as
   f.visibility(0);
   assert.ok(p.pauses > before);
   f.visibility(1);
+  before = p.pauses;
   f.element('practice-credits').click();
+  assert.ok(p.pauses > before);
   assert.equal(f.element('credits-screen').hidden, false);
   f.element('credits-back').click();
   assert.equal(f.element('practice-screen').hidden, false);
@@ -620,4 +632,103 @@ test('blocked scripted playback exposes the official play action without discard
   assert.equal(f.element('lyrics-timing').children.length, before);
   p.options.events.onStateChange({ data: 1 });
   assert.equal(f.element('status').className, 'visually-hidden');
+});
+
+test('sparse lyric payloads fail before rendering any row', async () => {
+  const f = fixture();
+  f.run(
+    "catalogLyricSource.load = async id => ({songId:id,lines:[{time:2,text:'A'}, , {time:8,text:'B'}]})",
+  );
+  await f.ready();
+  assert.equal(f.element('lyrics-timing').children.length, 0);
+  assert.doesNotThrow(() => f.tick());
+});
+
+test('a blank marker cannot hide lyrics at the same timestamp', async () => {
+  const f = fixture({
+    timeline: [
+      { time: 8, text: 'B' },
+      { time: 8, text: '' },
+      { time: 26, text: '' },
+    ],
+  });
+  await f.ready();
+  f.players[0].position = 8;
+  f.tick();
+  assert.equal(f.currentLyric(), 'B');
+  f.players[0].position = 26;
+  f.tick();
+  assert.equal(f.activeRow()?.id, 'lyric-line-1');
+  f.players[0].position = f.players[0].duration;
+  f.tick();
+  assert.equal(f.activeRow(), undefined);
+});
+
+test('player failure clears the stopped clock', async () => {
+  const f = fixture();
+  await f.ready();
+  f.tick();
+  assert.equal(f.element('position').textContent, '0:10 / 1:40');
+  f.players[0].options.events.onError({ data: 100 });
+  assert.equal(f.element('position').textContent, '0:00 / 0:00');
+});
+
+test('API startup failure and timeout explain how to recover', async () => {
+  for (const timeout of [false, true]) {
+    const f = fixture();
+    await f.context.openCatalogSong('sample-original');
+    assert.match(f.element('catalog-status').textContent, /연결하고/);
+    if (timeout) f.timeouts.filter((t) => !t.cleared).forEach((t) => t.fn());
+    else f.window.singBridgeYouTubeApiFailed();
+    await f.context.openCatalogSong('sample-original');
+    assert.match(
+      f.element('catalog-status').textContent,
+      /앱을 완전히 종료한 뒤 다시 실행/,
+    );
+    await f.ready();
+    assert.equal(f.players.length, 1);
+  }
+});
+
+test('official player stays inline and limits related videos', async () => {
+  const f = fixture();
+  await f.ready();
+  assert.equal(f.players[0].options.playerVars.fs, 0);
+  assert.equal(f.players[0].options.playerVars.rel, 0);
+  assert.equal(f.players[0].options.playerVars.controls, 1);
+});
+
+test('switching to another video stops practice and clears song credits', async () => {
+  for (const event of [true, false]) {
+    const f = fixture();
+    await f.ready();
+    const p = f.players[0];
+    p.videoId = 'otherVideo1';
+    if (event) p.options.events.onStateChange({ data: 1 });
+    else f.tick();
+    assert.equal(p.destroyed, true);
+    assert.equal(f.element('lyrics-timing').children.length, 0);
+    assert.equal(f.element('song-credits').textContent, '');
+    assert.equal(f.element('song-result').textContent, '');
+  }
+});
+
+test('grouping preserves valid long rows and missing Hangul positions after validation', async () => {
+  const f = fixture({
+    timeline: [
+      { time: 2, text: 'A'.repeat(1000) },
+      { time: 2, text: 'B'.repeat(1000), hangul: 'b' },
+      { time: 2, text: 'C' },
+      { time: 8, text: '', hangul: 'ignore' },
+      { time: 8, text: 'D', hangul: 'd' },
+    ],
+  });
+  await f.ready('sample-hangul');
+  const rows = f.element('lyrics-timing').children;
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].children[0].textContent, 'A'.repeat(1000));
+  assert.equal(rows[0].children[1].textContent, 'B'.repeat(1000) + 'b');
+  assert.equal(rows[0].children[1].children[0].textContent, 'b');
+  assert.equal(rows[0].children[2].textContent, 'C');
+  assert.equal(rows[1].textContent, 'Dd');
 });

@@ -112,6 +112,7 @@ test('lyric validation rejects wrong songs and bounded malformed timelines witho
     run(`validateCatalogLyrics(catalogSongs[0], ${payload})`);
   assert.throws(() => check("{songId:'other',lines:[]}"), /lyrics/i);
   for (const lines of [
+    '[{time:2,text:"a"}, , {time:8,text:"b"}]',
     '[{time:NaN,text:"a"}]',
     '[{time:-1,text:"a"}]',
     '[{time:2,text:"a"},{time:1,text:"b"}]',
@@ -129,4 +130,25 @@ test('lyric validation rejects wrong songs and bounded malformed timelines witho
   assert.equal(result.lines[0].text, '<script>literal</script>');
   assert.equal('hangul' in result.lines[0], false);
   assert.equal(check('{songId:"sample-original",lines:[]}').lines.length, 0);
+});
+
+test('equal timestamps retain nonempty original and Hangul lines and standalone blanks', () => {
+  const run = catalog();
+  const result =
+    run(`groupCatalogLyrics(validateCatalogLyrics(catalogSongs[1], {songId:'sample-hangul', lines:[
+    {time:2,text:'A',hangul:'a'}, {time:2,text:''}, {time:2,text:'B',hangul:'b'},
+    {time:8,text:''}, {time:8,text:'C',hangul:'c'}, {time:26,text:''}
+  ]}).lines)`);
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), [
+    {
+      time: 2,
+      text: 'A\nB',
+      parts: [
+        { time: 2, text: 'A', hangul: 'a' },
+        { time: 2, text: 'B', hangul: 'b' },
+      ],
+    },
+    { time: 8, text: 'C', parts: [{ time: 8, text: 'C', hangul: 'c' }] },
+    { time: 26, text: '', parts: [{ time: 26, text: '' }] },
+  ]);
 });

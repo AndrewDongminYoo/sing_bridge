@@ -44,7 +44,9 @@ JVM tests also inspect the Kotlin-assembled page.
 
 The catalog entries use the confirmed original demo video; entries without a video remain unavailable.
 `tools/generate_catalog_demo.py` produces matching local media from the source timeline.
-Actual private lyric delivery remains undecided, and `verifyReleaseCatalog` rejects store builds.
+Actual private lyric delivery remains undecided.
+The shared `verifyReleaseCatalog` task rejects Release frameworks, and Android has an app-level fallback when that task is excluded.
+The Xcode script separately rejects Release builds and Archives, including Debug-configured Archives, before invoking Gradle.
 See the README for the actual Android and iOS Archive checks.
 
 ### Disconnected legacy code

@@ -113,7 +113,7 @@ internal fun youtubeLyricsHtml(): String = """
     }
     function applyCatalogLyrics(song, payload) {
       const valid = validateCatalogLyrics(song, payload);
-      lyricLines = valid?.lines || [];
+      lyricLines = groupCatalogLyrics(valid?.lines || []);
       lyricsOffset.disabled = !lyricLines.length;
       setLyricStatus(lyricLines.length ? '' : '이 곡의 가사가 아직 없어요. 영상은 재생할 수 있어요.');
       renderTimedLyrics(); refreshLyrics();
@@ -130,10 +130,14 @@ internal fun youtubeLyricsHtml(): String = """
       for (let i = 0; i < lyricLines.length; i++) {
         const row = document.createElement(lyricLines[i].text ? 'button' : 'p');
         row.id = 'lyric-line-' + i; row.className = 'lyric-row';
-        row.textContent = lyricLines[i].text;
-        if (lyricLines[i].hangul) {
-          const reading = document.createElement('span'); reading.className = 'pronunciation-layer';
-          reading.textContent = lyricLines[i].hangul; row.append(reading);
+        for (const part of lyricLines[i].parts) {
+          const target = lyricLines[i].parts.length === 1 ? row : document.createElement('span');
+          target.textContent = part.text;
+          if (part.hangul) {
+            const reading = document.createElement('span'); reading.className = 'pronunciation-layer';
+            reading.textContent = part.hangul; target.append(reading);
+          }
+          if (target !== row) { target.style.display = 'block'; row.append(target); }
         }
         if (lyricLines[i].text) {
           row.type = 'button'; row.title = '이 구절부터 재생';

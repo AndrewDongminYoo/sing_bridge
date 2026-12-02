@@ -20,7 +20,7 @@ Production release entry points reject the sample-only catalog.
 
 | Check                                                                                           | Observed result                                          |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `node --test tools/test-youtube.mjs tools/test-release-guard.mjs server/pronunciation.test.mjs` | 46 passed, zero failed or skipped                        |
+| `node --test tools/test-youtube.mjs tools/test-release-guard.mjs server/pronunciation.test.mjs` | 54 passed, zero failed or skipped                        |
 | `./gradlew :shared:jvmTest`                                                                     | Passed; includes the actual assembled HTML reader        |
 | `./gradlew :androidApp:assembleDebug :androidApp:lintDebug`                                     | Passed after the review fixes                            |
 | `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`                                         | Passed after the review fixes                            |
@@ -159,6 +159,27 @@ The existing failure regression demonstrated the stale loading message before th
 Independent focused rechecks approved these corrections, and the final Node run passed 46 tests.
 After machine load recovered, the corrected candidate passed all 30 JVM tests, Android Debug assembly, and Android lint.
 The iOS native build observations above precede these final corrections; current-candidate hosted build results must be read separately from the PR checks.
+
+### Hosted review corrections
+
+The first published head, `7b31728`, passed all hosted CI jobs, including the iOS simulator build and both Archive rejection checks.
+The [run](https://github.com/AndrewDongminYoo/sing_bridge/actions/runs/46780082446) belongs to that head; later corrections require their own CI result.
+
+Source validation now visits every lyric-array index, rejecting sparse input before any rows reach the renderer.
+Equal timestamps form one seek and highlight group after source validation, while each original line keeps its own optional Hangul directly below it.
+A long group is not reinterpreted as an oversized source row.
+Standalone blank markers remain valid, and no row stays active at the playback endpoint.
+
+Player failure resets the stopped clock.
+API startup distinguishes pending connection from script failure or timeout and directs users to fully exit and restart the app after restoring connectivity.
+The player retains inline controls and the same-channel related-video setting.
+The documented [current-video URL reader](https://developers.google.com/youtube/iframe_api_reference#Retrieving_video_information) detects a different loaded video; the page then destroys the player, ends lyric practice, and clears the selected-song heading and credits.
+The [related-video parameter](https://developers.google.com/youtube/player_parameters#rel) limits recommendations to the same channel but does not disable them.
+
+Eight regression cases failed against the pre-correction source, and the updated Node suite passed all 54 tests.
+Independent fixtures also reproduced the long-group validation and missing-Hangul pairing defects before their corrections.
+Mutation checks on disposable source copies removed credits pausing and endpoint highlight clearing; the corresponding tests failed in both cases.
+These controlled fixtures do not establish live recommendation navigation or iOS repeat/background playback.
 
 ### Remaining iOS live checks
 

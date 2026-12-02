@@ -30,17 +30,31 @@ internal fun youtubeCatalogHtml(timelineJson: String = sampleTimelineJson): Stri
       if (!payload || payload.songId !== song.id || !Array.isArray(payload.lines) || payload.lines.length > 1000 ||
           new TextEncoder().encode(JSON.stringify(payload)).length > 2097152) throw new Error('Invalid catalog lyrics');
       let previous = -1;
-      const lines = payload.lines.map(line => {
+      const lines = [];
+      for (const line of payload.lines) {
         if (!line || !Number.isFinite(line.time) || line.time < 0 || line.time < previous ||
             typeof line.text !== 'string' || line.text.length > 2000 ||
             (line.hangul !== undefined && (typeof line.hangul !== 'string' || line.hangul.length > 2000))) {
           throw new Error('Invalid catalog lyrics');
         }
         previous = line.time;
-        return { time: line.time, text: line.text,
-          ...(song.displayMode === 'original-with-hangul' && line.hangul ? { hangul: line.hangul } : {}) };
-      });
+        lines.push({ time: line.time, text: line.text,
+          ...(song.displayMode === 'original-with-hangul' && line.text && line.hangul ? { hangul: line.hangul } : {}) });
+      }
       return { songId: song.id, lines };
+    }
+    function groupCatalogLyrics(lines) {
+      const groups = [];
+      for (const line of lines) {
+        const group = groups[groups.length - 1];
+        if (!group || group.time !== line.time) groups.push({ time: line.time, text: line.text, parts: [{ ...line }] });
+        else if (line.text) {
+          if (!group.text) group.parts = [];
+          group.parts.push({ ...line });
+          group.text = group.text ? group.text + '\n' + line.text : line.text;
+        }
+      }
+      return groups;
     }
     const catalogLyricSource = {
       async load(songId, signal) {

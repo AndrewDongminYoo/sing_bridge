@@ -146,7 +146,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         const practiceScreen = document.getElementById('practice-screen');
         const creditsScreen = document.getElementById('credits-screen');
         let player = null, ready = false, apiReady = false, foreground = true, visible = false;
-        let currentSession = null, creditsOrigin = null;
+        let currentSession = null, creditsOrigin = null, apiFailed = false;
         function playerStatus(message, prominent = false) {
           status.textContent = message;
           status.className = prominent ? 'player-alert' : 'visually-hidden';
@@ -182,7 +182,15 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           visible = entries[0].intersectionRatio >= 0.5;
           if (!visible) pause();
         }, { threshold: [0, 0.5, 1] }).observe(document.getElementById('viewport'));
-        window.onYouTubeIframeAPIReady = function() { apiReady = true; };
+        window.singBridgeYouTubeApiFailed = function() {
+          if (apiReady) return;
+          apiFailed = true;
+          catalogStatus.textContent = 'YouTube에 연결하지 못했어요. 연결을 확인하고 앱을 완전히 종료한 뒤 다시 실행해 주세요.';
+        };
+        const apiTimer = setTimeout(window.singBridgeYouTubeApiFailed, 15000);
+        window.onYouTubeIframeAPIReady = function() {
+          clearTimeout(apiTimer); apiReady = true; apiFailed = false; catalogStatus.textContent = '';
+        };
         function failPlayer(session, message) {
           if (!isCurrent(session)) return;
           session.failed = true; session.controller.abort();
@@ -190,8 +198,18 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           ready = false; pause();
           if (player) player.destroy();
           player = null; controls(false); resetLyrics();
+          position.textContent = '0:00 / 0:00';
           setLyricStatus('영상 재생이 중단되어 가사 연습을 종료했어요.');
           playerStatus(message, true);
+        }
+        function matchesSessionVideo(session) {
+          if (!isCurrent(session) || !player) return false;
+          const videoUrl = player.getVideoUrl();
+          const videoId = videoUrl ? new URL(videoUrl).searchParams.get('v') : null;
+          if (!videoId || videoId === session.song.videoId) return true;
+          failPlayer(session, '선택한 곡이 아닌 영상으로 바뀌어 연습을 멈췄어요. 곡 목록에서 다시 선택해 주세요.');
+          songResult.textContent = ''; document.getElementById('song-credits').textContent = '';
+          return false;
         }
         function applySessionLyrics(session) {
           if (!isCurrent(session) || !ready || !session.lyricsLoaded || session.controller.signal.aborted) return;
@@ -201,7 +219,12 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           const song = catalogSongs.find(item => item.id === songId);
           if (!song) { catalogStatus.textContent = '목록에서 연습할 곡을 골라 주세요.'; return; }
           if (!song.videoId) { catalogStatus.textContent = '데모 영상을 준비 중이에요. 업로드가 끝나면 연습할 수 있어요.'; return; }
-          if (!apiReady) { catalogStatus.textContent = 'YouTube에 연결하지 못했어요. 연결을 확인하고 다시 선택해 주세요.'; return; }
+          if (!apiReady) {
+            catalogStatus.textContent = apiFailed
+              ? 'YouTube에 연결하지 못했어요. 연결을 확인하고 앱을 완전히 종료한 뒤 다시 실행해 주세요.'
+              : 'YouTube에 연결하고 있어요. 잠시 후 다시 선택해 주세요.';
+            return;
+          }
           stopSession();
           const session = { song, controller: new AbortController(), failed: false, lyricsLoaded: false, payload: null };
           currentSession = session;
@@ -217,7 +240,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           }, 15000);
           player = new YT.Player('player', {
             videoId: song.videoId,
-            playerVars: { autoplay: 0, controls: 1, playsinline: 1, loop: repeatSong.checked ? 1 : 0,
+            playerVars: { autoplay: 0, controls: 1, fs: 0, playsinline: 1, rel: 0, loop: repeatSong.checked ? 1 : 0,
               playlist: song.videoId, origin: '__APP_ORIGIN__' },
             events: {
               onReady: function() {
@@ -228,7 +251,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
                 playerStatus('재생 버튼을 눌러 연습을 시작하세요.'); applySessionLyrics(session);
               },
               onStateChange: function(event) {
-                if (!isCurrent(session)) return;
+                if (!isCurrent(session) || !matchesSessionVideo(session)) return;
                 if (event.data === 1 && !canPlay()) { pause(); return; }
                 const messages = { '0': repeatSong.checked ? '같은 곡을 다시 재생해요.' : '재생이 끝났어요.', '1': '재생 중', '2': '일시정지', '3': '영상을 불러오는 중…' };
                 if (messages[event.data]) playerStatus(messages[event.data]);
@@ -298,12 +321,13 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         back.addEventListener('click', function() { seek(-5); });
         forward.addEventListener('click', function() { seek(5); });
         setInterval(function() {
+          if (ready && !matchesSessionVideo(currentSession)) return;
           refreshLyrics();
           if (!ready) return;
           position.textContent = time(player.getCurrentTime()) + ' / ' + time(player.getDuration());
         }, 250);
         </script>
-        <script src="https://www.youtube.com/iframe_api"></script>
+        <script src="https://www.youtube.com/iframe_api" onerror="window.singBridgeYouTubeApiFailed()"></script>
         </body></html>
     """.trimIndent().replace("__APP_ORIGIN__", "https://$appId")
         .replace("__LYRICS__", youtubeLyricsHtml())
