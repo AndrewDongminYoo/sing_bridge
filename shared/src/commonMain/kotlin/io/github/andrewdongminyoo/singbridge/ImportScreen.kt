@@ -13,21 +13,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import io.github.andrewdongminyoo.singbridge.theme.SingBridgeTheme
 
 @Composable
 fun ImportScreen(library: SongLibrary, onPickAudio: () -> Unit, onPickLyrics: () -> Unit, onPractice: () -> Unit) {
-    MaterialTheme(
-        colorScheme = lightColorScheme(
-            primary = Color(0xFF235E52),
-            background = Color(0xFFFAF7F0),
-            onBackground = Color(0xFF263B35),
-        ),
-    ) {
+    SingBridgeTheme {
         Scaffold { insets ->
             Column(
                 Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()).padding(24.dp),
