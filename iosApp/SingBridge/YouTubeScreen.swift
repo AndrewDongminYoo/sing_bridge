@@ -9,7 +9,7 @@ struct YouTubeScreen: View {
     var body: some View {
         // The page stays inside the safe area; its paper color fills the strip behind the status bar.
         YouTubeWebView(active: active && scenePhase == .active)
-            .background(Color(red: 250 / 255, green: 247 / 255, blue: 240 / 255).ignoresSafeArea())
+            .background(Color(.sRGB, red: 0xFA / 255.0, green: 0xF7 / 255.0, blue: 0xEF / 255.0).ignoresSafeArea())
     }
 }
 

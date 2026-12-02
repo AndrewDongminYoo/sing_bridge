@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             // The system-bar padding shows this color, so it matches the screens' paper color.
-            setBackgroundColor(0xFFFAF7F0.toInt())
+            setBackgroundColor(0xFFFAF7EF.toInt())
             addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(navigation, LinearLayout.LayoutParams(-1, -2))
         }
