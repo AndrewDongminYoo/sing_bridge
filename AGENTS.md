@@ -9,19 +9,18 @@
 
 ## Scope
 
-Build an offline song-practice baseline with original demonstration content.
-The approved YouTube screen uses a visible official player with artist-title YouTube search, LRCLIB search, explicit lyric selection, and timing adjustment; it does not replace the local AudioPlayer contract.
-Read optional YOUTUBE_API_KEY only from ignored local.properties and generate its common configuration under shared/build.
-Never print credentials or commit generated configuration.
-The approved pronunciation prototype uses `server/` with a loopback-only Node server and native debug transports.
-Read `OPENAI_API_KEY` or `OPEN_AI_API_KEY` only on the server; never generate these values into the app.
-Keep direct links usable in builds without a search key.
-Keep provider lyrics in screen memory unless the user explicitly saves a pronunciation layer with its source snapshot for local reuse.
-Treat provider fields and user edits as text, and preserve request limits and cancellation.
-LRCLIB access does not establish commercial lyric rights.
-Keep playback in platform adapters and practice decisions in common Kotlin.
-Do not add commercial lyrics, streaming integrations, accounts, or a backend without a scoped request.
-The sample audio is an instrumental timing guide, not a vocal recording.
+Build the licensed catalog foundation with original demonstration content, following `docs/specs/2026-12-01-licensed-catalog.md`.
+Keep the official YouTube player visible; catalog lyrics are fetched one song at a time through the page source interface.
+Keep licensed content out of this public repository; decide actual delivery only after final contract review.
+Use only the confirmed original demo for its matching timeline; never substitute another video.
+Release builds must fail while only the sample source exists.
+Subscription access and display counts require follow-up specs before release.
+Do not read, write, or delete legacy saved practices in step 1; remove them only in step 2.
+Keep old pronunciation/server/share implementation files disconnected until their scoped removal.
+Never generate OpenAI keys into the app or send catalog lyrics to the legacy server.
+Treat catalog fields as text and preserve request limits, cancellation, and player-session callback checks.
+Keep local AudioPlayer practice and personal audio/LRC imports unchanged.
+The local sample audio is an instrumental timing guide; the catalog demo is original synthesized speech.
 
 ## Workflow
 
@@ -30,7 +29,8 @@ Keep native builds sequential.
 Store specs in `docs/specs`, plans in `docs/plans`, and evidence in `docs/notes`.
 Keep dependency versions pinned and regenerate Gradle lockfiles when dependencies change.
 Change `iosApp/project.yml` before regenerating the Xcode project with XcodeGen.
-Change `tools/generate_sample.py` before regenerating sample audio.
+Change `tools/generate_sample.py` before regenerating local sample audio.
+Change the timeline in `YouTubeCatalog.kt` or `tools/generate_catalog_demo.py` before regenerating the catalog demo.
 Change `tools/generate_app_icon.py` before regenerating the Android and iOS app icons.
 Do not commit generated build output or machine-specific SDK paths.
 For hosted Linux x86_64 containers, run `bash ./setup.sh` and source `.singbridge-env` before invoking Gradle in a later shell.
@@ -41,7 +41,7 @@ Trunk pre-commit formatting is enabled; stage with `git add` and commit the inde
 ## Checks
 
 - Shared behavior: `./gradlew :shared:jvmTest`
-- Shared YouTube page behavior: `node --test tools/test-youtube.mjs server/pronunciation.test.mjs` (Node 22 or later).
+- Shared YouTube page behavior: `node --test tools/test-youtube.mjs tools/test-release-guard.mjs server/pronunciation.test.mjs` (Node 22 or later).
 - LRCLIB coverage tool: `node --test tools/lyrics-coverage/coverage.test.mjs` (no network).
 - Android: `./gradlew :androidApp:assembleDebug :androidApp:lintDebug`
 - iOS framework: `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`

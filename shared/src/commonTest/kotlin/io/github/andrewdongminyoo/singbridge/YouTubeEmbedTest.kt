@@ -1,11 +1,28 @@
 package io.github.andrewdongminyoo.singbridge
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class YouTubeEmbedTest {
+    @Test
+    fun catalogDataCannotTerminateItsScriptElement() {
+        val html = youtubeCatalogHtml("""[{"time":0,"text":"</script><script>throw 1</script><!--<script>\"\\"}]""")
+        assertEquals(1, Regex("<script>").findAll(html).count())
+        assertEquals(1, Regex("</script>").findAll(html).count())
+        assertTrue(html.contains("\\u003c/script>"))
+        assertFalse(html.contains("<!--"))
+    }
+
+    @Test
+    fun templateMarkersInCatalogDataAreNotReplacedAgain() {
+        val catalog = youtubeCatalogHtml("""[{"time":0,"text":"__LYRICS__ __CATALOG__ __APP_ORIGIN__"}]""")
+        val html = buildYoutubeEmbedHtml("io.github.andrewdongminyoo.singbridge", catalog)
+        assertTrue(html.contains("\"text\":\"__LYRICS__ __CATALOG__ __APP_ORIGIN__\""))
+    }
+
     @Test
     fun usesInstalledAppIdentityAndRejectsHtmlInjection() {
         val html = youtubeEmbedHtml("io.github.andrewdongminyoo.singbridge")
@@ -16,18 +33,17 @@ class YouTubeEmbedTest {
     }
 
     @Test
-    fun searchConfigurationDoesNotLeakIntoUnreplacedMarkup() {
-        val html = buildYoutubeEmbedHtml("io.github.andrewdongminyoo.singbridge", "fixture-key")
-        assertTrue(html.contains("const youtubeApiKey = 'fixture-key'"))
-        assertTrue(html.contains("id=\"song-search\""))
-        assertFalse(html.contains("__SEARCH__"))
+    fun assemblesCatalogWithoutSearchStorageOrPronunciationScripts() {
+        val html = youtubeEmbedHtml("io.github.andrewdongminyoo.singbridge")
+        assertTrue(html.contains("id=\"catalog-list\""))
+        assertTrue(html.contains("id=\"credits-screen\""))
+        assertTrue(html.contains("const catalogLyricSource"))
+        assertFalse(html.contains("__CATALOG__"))
         assertFalse(html.contains("__LYRICS__"))
-        assertFalse(html.contains("__YOUTUBE_API_KEY__"))
-        assertTrue(
-            buildYoutubeEmbedHtml("io.github.andrewdongminyoo.singbridge", "").contains("const youtubeApiKey = ''"),
-        )
-        assertFailsWith<IllegalArgumentException> {
-            buildYoutubeEmbedHtml("io.github.andrewdongminyoo.singbridge", "';alert(1)//")
-        }
+        assertFalse(html.contains("lrclib.net"))
+        assertFalse(html.contains("googleapis.com"))
+        assertFalse(html.contains("localStorage"))
+        assertFalse(html.contains("singBridgeConfigurePronunciation"))
+        assertFalse(html.contains("share-practice"))
     }
 }

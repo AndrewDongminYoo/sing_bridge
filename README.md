@@ -1,6 +1,6 @@
 # SingBridge
 
-A Kotlin Multiplatform song-practice baseline with local audio and a separate visible YouTube player with optional LRCLIB lyrics.
+A Kotlin Multiplatform song-practice app with local audio practice and a sample catalog prepared for licensed YouTube practice.
 
 Project ID: `sing_bridge`.
 Account scope: personal.
@@ -14,105 +14,83 @@ Account scope: personal.
 - Playback pauses when the app leaves the foreground.
 - Import an audio file and UTF-8 LRC through the system document picker.
 - Restore the last imported song after relaunch from an app-private copy.
-- Open a YouTube video URL in the official embedded player, view its playback time, and seek five seconds.
-- Search YouTube by artist - title, open the top candidate, and search LRCLIB with the same terms.
-- Select a lyric record and adjust its timing against the video.
+- Browse two display modes of one original spoken demonstration in **노래 찾기**.
+- View catalog credits from the app information area.
+- Catalog practice uses the official embedded player for the confirmed original demo.
 
-The sample has no vocals.
-Its pronunciation and timing are authored demonstration data, not automatic transliteration or alignment.
-Unsaved practice state lasts for the current app session, including switches between tabs.
-The last imported audio and source LRC are saved locally; returning to the sample removes that saved song.
-Commercial lyric licensing, accounts, recording, speed adjustment, and persistent progress are outside this baseline.
+The bundled local audio is an instrumental timing guide without vocals.
+The separate catalog demo uses synthesized Japanese speech to match the original example sentences and timestamps.
+Both catalog entries use the same uploaded original demo with its matching timeline.
+An entry without a video shows **데모 영상 준비 중**, and no unrelated video is substituted.
+The local practice and audio/LRC import flow remain unchanged.
 
-## YouTube playback and lyrics
+## Catalog playback and lyrics
 
-The app opens on the **노래 찾기** bottom tab: search with **가수 - 제목**, or paste an HTTPS YouTube link or video ID.
-The **연습** tab keeps the sample and the last imported song for local practice, and **내 노래** contains audio/LRC importing.
-Switching tabs pauses the hidden player and retains the existing view state; returning does not start playback automatically.
-Search opens the highest-ranked embedded-video candidate and searches LRCLIB with the original artist and title after player readiness.
-Search and link entry are on a separate discovery screen.
-Opening a video moves to the practice screen; **곡 찾기** pauses playback and returns to discovery.
-**연습으로 돌아가기** preserves the current video and lyrics without resuming playback automatically.
-Check the displayed video title and channel; relevance does not guarantee the intended recording.
-Tap the official player to start; search never autoplays.
-Single-song repeat is enabled by default and can be disabled with **한 곡 반복**; it is retained between tab switches and resets when the app starts a new screen session.
-The YouTube tab requires internet access.
-Search by song and artist, then choose the matching LRCLIB result after checking its title, artist, album, duration, and lyric type.
-When no displayed candidate's title appears in the search terms as whole words, as after searching an album title, the status suggests searching by song title; the candidates stay selectable, and the status is rechecked when a refined video duration re-ranks them.
-Candidates are ranked by absolute duration difference from the player before limiting the display to 20 results.
-Unknown candidate lengths follow known lengths; ties preserve provider order.
-Until video metadata arrives, provider order is preserved.
-Later duration refinements update ranking without replacing the selected lyrics; focused result controls defer reordering until focus leaves them.
-Timed lyrics follow the actual player position; positive time adjustments show lyrics later and negative adjustments show them earlier.
-Use **0.5초 일찍**, **0.5초 늦게**, and **초기화** without opening a keyboard.
-Precise numeric entry remains under **시간 직접 입력** in the settings panel, bounded to ±600 seconds.
-Plain lyrics are displayed without synchronization.
-The practice screen fits the WebView viewport with the official video, lyrics, and bottom controls visible together.
-Expand **가사 싱크 조절** for lyric-only half-second adjustments and reset.
-On short portrait screens, the expanded section temporarily replaces five-second seeking to preserve readable lyric space; collapse it to return to playback controls.
-A new video starts with this section collapsed.
-Expanding or collapsing this inline section preserves playback and the current offset; the offset summary remains visible when collapsed.
-Long lyrics scroll inside the reading area; the transport and timing controls stay in place.
-The **재생 이동** caption and **가사 싱크 조절** disclosure distinguish seeking from timing adjustment; search and save actions use primary buttons.
-Timed lyrics form a stable list: the active row is emphasized and smoothly follows the actual playback position.
-Touch, wheel, or keyboard reading suspends automatic following until four seconds after the last interaction; reduced-motion settings disable animated scrolling.
-Tap a timed lyric or its pronunciation to play from that line, including the current timing adjustment; Enter and Space work on focused rows.
-Dragging or scrolling only moves the reading area, and blank markers and plain lyrics remain noninteractive.
-Playback requires the visible foreground player; targets at or beyond the video end are ignored.
-See [tap playback verification](docs/notes/2026-09-28-lyric-tap-seek-verification.md) for automated checks and remaining native-device coverage.
-**가사 선택** or **가사·설정** opens a separate scrollable panel for lyric search, metadata, and precise timing entry.
-Opening that panel pauses playback; choosing lyrics, closing it, or pressing Escape does not resume automatically.
-After a song search, the panel opens on its own when the player is ready, so the lyric candidates appear without a tap; a direct link, a share code, or a saved practice leaves it closed ([fewer panel reopenings](docs/specs/2026-10-03-fewer-panel-reopenings.md)).
-In short landscape viewports, video and lyric controls sit side by side.
-Search and link inputs disable automatic correction.
-The player stays visible while scrolling through lyrics.
-Changing videos clears the selected lyrics and adjustment; switching tabs retains them for the current app session.
-Lyrics stay in screen memory and are not saved in the imported-song library.
-Lyric candidates separate titles, artist/album metadata, script and sync badges, duration differences, and a two-line preview.
-Kana-bearing lyrics group Kana and Han characters under **일본어**; Han-only lyrics retain **한자**, and mixed Latin text stays visible.
-This is a display heuristic rather than language identification: Latin text can be English, romanized Japanese, or another language.
-Use **이 연습 저장** in lyric settings to save a video ID, chosen LRCLIB ID, title, and timing offset on this device, together with the generated pronunciation and line edits for the current reading language.
-**저장한 연습** on discovery offers open and delete actions; up to 20 combinations are stored without automatic eviction.
-A practice opened from **저장한 연습**, or saved since it was opened, keeps each timing change at once and reports it under **가사 싱크 조절**; one opened from a share code or chosen again through search needs **이 연습 저장** first, so it cannot replace a saved offset.
-Reopening fetches the exact lyric ID and restores its offset without autoplay; internet access is required and changed or removed provider records can affect the result.
-Saving a pronunciation layer stores the chosen record's full lyric text and timestamps as its source snapshot, and the generated segments repeat that text, so such a practice keeps a complete copy of the lyrics on this device for each saved reading language.
-A practice saved without pronunciation stores no lyric text.
-No credentials, playback position, or account data is stored by this feature.
-Invalid storage is preserved and reported; failed writes do not report success.
-See [saved practice scope](docs/specs/2026-09-28-saved-practice.md) and [one practice save](docs/specs/2026-10-01-single-practice-save.md).
+The app opens on **노래 찾기**.
+The **연습** and **내 노래** tabs retain local practice and audio/LRC importing.
+The catalog follows [licensed song catalog](docs/specs/2026-12-01-licensed-catalog.md); this increment implements only its sample foundation.
+There is no YouTube search, arbitrary video link entry, LRCLIB search, pronunciation generation, save, or share action on the catalog page.
 
-To open a practice someone shared, paste the whole received message into the **노래 찾기** link field and tap **영상 열기**.
-The message carries a code (`singbridge:1:<video ID>:<LRCLIB ID>:<offset in ms>`) and no lyrics; the app opens the video, fetches that lyric ID, and applies the offset, and nothing is saved until **이 연습 저장** is used.
-The **이 연습 공유** button in lyric settings appears only when the native share bridge is present (#66).
-See [practice sharing scope](docs/specs/2026-09-30-practice-sharing.md).
-API access and attribution do not establish rights to distribute commercial lyrics; release clearance remains unresolved.
-The original local song stays saved and paused, with line repeat turned off on entry.
-The app pauses the video on background or when less than half the player is visible; returning does not resume automatically.
-Embedding restrictions and network failures may prevent a video from playing.
-Search request failures keep the current video.
-If a searched candidate fails before playback starts, the previous usable video and selected lyrics are restored without autoplay.
-The native hosts identify the app through their HTML base URL and do not extract audio.
-Separate JavaScript-to-native bridges handle development pronunciation requests and practice sharing.
-See [scope](docs/specs/2026-09-27-youtube-player.md) and [verification](docs/notes/2026-09-27-youtube-player-verification.md).
-See [lyrics scope](docs/specs/2026-09-27-youtube-lyrics.md) and [lyrics verification](docs/notes/2026-09-28-youtube-lyrics-verification.md).
-Run `node --test tools/test-youtube.mjs` to test the shipped page logic with a controlled player and network responses.
+Catalog metadata and lyrics are separate in `YouTubeCatalog.kt`.
+`catalogLyricSource.load(songId, signal)` returns one song's timed lines or null, without disk storage.
+The original-only response omits Hangul fields.
+The source validates its limits and the page validates the returned song identity before rendering text nodes.
+Licensed content and its delivery format are not implemented; real lyric data belongs in a separate private repository after contractual review.
 
-### Configure YouTube search
+For playable entries, selecting a song opens the visible official player without autoplay.
+Tap a lyric line to seek to its timestamp plus the session offset and begin playback.
+The timing controls retain the ±600-second limit, repeat, scrolling, and lyric hiding.
+Returning to the catalog destroys the practice session; late lyric responses, player callbacks, and timeouts cannot reopen it or affect the next song.
+A video failure stops that practice without restoring or substituting another video.
+An empty or failed lyric source still allows video playback.
+Switching native tabs or backgrounding pauses playback; returning does not autoplay.
 
-Enable YouTube Data API v3 for your Google Cloud project and add its API key to the ignored `local.properties` file:
+Song credits appear next to the lyrics, with a full credits view reachable from practice and the discovery information area.
+Opening credits pauses playback and returning preserves the current session offset without autoplay.
 
-```properties
-YOUTUBE_API_KEY=your_api_key
+The catalog page never reads, writes, or deletes earlier saved practices.
+Legacy persistence and pronunciation implementations remain disconnected until delivery step 2 removes them and migrates the old storage at the existing app origin.
+Old share-code termination behavior also belongs to that step.
+Personal audio/LRC imports use separate native storage and are unaffected.
+
+### Original local demo
+
+On macOS with the Kyoko system voice and FFmpeg installed:
+
+```bash
+python3 tools/generate_catalog_demo.py
 ```
 
-Gradle generates the shared configuration under `shared/build`; neither the local file nor generated output belongs in Git.
-Builds without a key retain direct-link playback and manual LRCLIB search.
-Service-account credentials are not supported for this YouTube flow.
-The key is included in configured client builds and can be extracted; apply API/application restrictions and quota controls before distribution.
-Restrict the key to YouTube Data API v3 and to the website `https://io.github.andrewdongminyoo.singbridge/*`: the page's search request carries that referrer on both platforms, and Android or iOS app restrictions would reject it because the WebView does not send their app headers.
-A referrer can be forged by anyone who extracts the key, so the API restriction and the daily quota are the limits that hold; see [key restriction](docs/notes/2026-09-30-youtube-key-restriction.md).
-No backend is introduced.
-See [song-search scope](docs/specs/2026-09-28-song-search.md) and [verification](docs/notes/2026-09-28-song-search-verification.md).
+The generator reads the exact catalog timeline, produces speech at 2, 8, 14, and 20 seconds, and writes a 28-second `build/catalog-demo/catalog-demo.mp4` with matching SRT/VTT captions.
+The silent tail starts at 26 seconds.
+The video is an original spoken timing demonstration, not a commercial song or a vocal performance.
+The operator uploaded the original demo and confirmed that it is not made for kids.
+See the [verification record](docs/notes/2026-12-02-licensed-catalog-step-1-verification.md) for its source URL and observed native playback results.
+Deterministic player fixtures and local-media checks alone do not establish live YouTube or native phrase-seek acceptance.
+
+### Release gate
+
+All store release entry points intentionally fail with:
+
+```log
+Production catalog source is not configured; sample catalog cannot be released
+```
+
+The guard covers Android release builds, iOS Release frameworks, and host Archive builds even when Debug is selected.
+A private file or build flag cannot enable the sample-only release.
+Production delivery, legacy data migration, subscription access, and display counting must be implemented and verified before enabling distribution.
+
+Verify actual entry points, distinguishing the intended rejection from SDK or signing errors:
+
+```bash
+bash tools/verify-catalog-release.sh ./gradlew :androidApp:assembleRelease
+bash tools/verify-catalog-release.sh ./gradlew :androidApp:bundleRelease
+bash tools/verify-catalog-release.sh ./gradlew :shared:linkReleaseFrameworkIosSimulatorArm64
+bash tools/verify-catalog-release.sh xcodebuild -project iosApp/SingBridge.xcodeproj -scheme SingBridge -configuration Release -destination 'generic/platform=iOS' -archivePath build/catalog-guard.xcarchive -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO archive
+bash tools/verify-catalog-release.sh xcodebuild -project iosApp/SingBridge.xcodeproj -scheme SingBridge -configuration Debug -destination 'generic/platform=iOS' -archivePath build/catalog-debug-guard.xcarchive -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO archive
+```
+
+The Archive check uses the distribution scheme with signing disabled to test the build boundary; it is not a signed distribution or a store submission.
 
 ## Import a song
 
@@ -218,8 +196,8 @@ Compose supplies the shared UI and resources.
 Media3 supplies Android playback and audio-focus handling.
 Coroutines poll actual playback position for lyric highlighting.
 AVPlayer is supplied by iOS.
-Local playback and YouTube/LRCLIB search require no third-party playback wrapper, networking client, database, or backend.
-AI pronunciation uses the development server described below.
+Local playback and sample catalog practice add no third-party playback wrapper, networking client, database, or backend.
+The disconnected pronunciation prototype retains the development server described below until step 2.
 
 When changing dependencies, resolve the tested configurations and regenerate their lockfiles:
 
@@ -310,72 +288,15 @@ Trunk configuration lives in `.trunk/`.
 See `docs/notes/2026-09-27-verification.md` for checks actually performed and remaining limits.
 See [YouTube player verification](docs/notes/2026-09-27-youtube-player-verification.md) for the embedded-player checks and runtime limits.
 
-## Development pronunciation server
+## Disconnected pronunciation prototype
 
-For independent Japanese dictionary reading comparisons, see the [offline reference tool](tools/pronunciation-quality/README.md).
-It reports agreement, differences, and unassessable phrases without changing app output or saved edits; dictionary agreement is not sung-pronunciation accuracy.
+`server/` and the native pronunciation/share bridge implementation files remain for removal in catalog delivery step 2.
+The current catalog page does not register or call them.
+Never put an OpenAI API key in the app or send catalog lyrics through the old prototype.
+Standalone server and evaluation tests remain until their implementation is removed.
 
-The YouTube lyric settings can request AI phrase identification and pronunciation in Korean or English.
-Source phrases can be Japanese, Korean, English, or Spanish; Spanish is experimental and shown as `스페인어(실험)` because it has no Gate A accuracy measurement yet.
-The user's last **읽을 언어** choice is kept in WebView `localStorage` and used on later page loads; without one, the initial target follows the native preferred language, and other locales require an explicit choice.
-A saved practice still opens in the target it was saved with, without changing the kept choice.
-Tap **음차 만들기** to send the selected timed lyrics to the local server and OpenAI.
-When pronunciation is available, choosing a timed lyric candidate keeps the panel open with **음차 만들기** in view, unless a saved pronunciation already covers every line.
-The page sends batches of up to 12 lines and 3,000 characters, each with up to two non-blank neighbor lines on each side as read-only context; context lines are never returned or saved from that request.
-The server uses `gpt-5.4-mini-2026-03-17`, validates exact source reconstruction, and leaves original lyrics usable on failure.
-A pronunciation with no letter of the chosen script (Hangul for Korean, Latin letters for English) is dropped, and its phrase is shown as original text marked for review.
-Results are optional and may need correction for sung readings.
-A phrase the model marks for review keeps its pronunciation with a dotted underline, or its original text when the model gave none, and its row shows `음차 확인 필요`.
-**이 연습 저장** saves the generated pronunciation and line edits with the practice; when an edit is invalid, it saves the practice without them and says so.
-Automatic timing saves never store pronunciation, and pronunciation saved for the other reading language is kept.
-Use **음차 수정** to edit one existing pronunciation line or restore its generated text; original lyrics and timestamps remain unchanged.
-Edits reject blank text, line breaks, control characters, and more than 2,000 characters per line or 30,000 edited characters overall.
-Saving is explicit; ending the app session or switching lyrics or target languages discards unsaved edits.
-Switching bottom tabs retains the current unsaved pronunciation state.
-Reopening a saved practice restores the selected language and pronunciation without an AI request when the fetched source text and timestamps match exactly.
-YouTube playback and LRCLIB retrieval still need internet access.
-Changed source lyrics leave the saved pronunciation untouched and report why it was not applied.
-The local library allows 20 practices and bounds its serialized data to 2,097,152 characters; failed writes preserve the previous saved data.
-Plain lyrics and production builds are not enabled in this prototype.
-
-Start the server with Node 22 or later:
-
-```sh
-node server/index.mjs
-```
-
-It reads `OPENAI_API_KEY` or `OPEN_AI_API_KEY` from the server environment, falling back to the ignored root `local.properties`.
-Never embed the provider key in Kotlin, Swift, HTML, or generated app configuration.
-The server binds only `127.0.0.1:18773`, allows one active request, and limits each process to 100 provider calls.
-Restarting resets that development cap.
-It does not log or cache lyric bodies and requests provider `store: false`; provider retention policies still apply.
-
-Each provider response that reports usage adds one JSON line to `server/build/pronunciation-usage/<start time>.jsonl`, which Git ignores and the server creates on the first response.
-A record holds a per-process sequence number, the page request ID forwarded by the native bridge, the model, the target language, the line count, the provider token counts (input, cached input, output, reasoning), and whether the result was accepted; it never holds lyric text, credentials, or video IDs.
-Incomplete, refused, and invalid provider results are billed, so they are recorded with `ok: false` and a `reason`: the fixed message of the rule that failed (for example `Source changed` or `Provider incomplete`), `Invalid JSON output`, or `Unknown error`, never model text.
-Requests that end before a provider response, including cancellations, timeouts, and provider HTTP errors, have no usage to record and leave a gap in the sequence.
-Sum one server run per song and in total, as a Markdown table:
-
-```sh
-node server/usage.mjs [usage log]
-```
-
-Without an argument it reads the newest log.
-A song is one page generation run: adjacent records that share the request ID prefix (the page counter before `-`) and the target language.
-The page counter starts at the page load time in milliseconds, so different page lifetimes do not share a prefix.
-The fixed loopback port trusts processes on the development machine and is not a production authentication boundary.
-Do not expose it through a tunnel or bind it publicly.
-
-The iOS Debug simulator host reaches the same Mac loopback address.
-For an Android Debug build, use `adb reverse tcp:18773 tcp:18773` before testing.
-Only the Android debug variant permits cleartext to `127.0.0.1`; release networking remains unchanged.
-No browser CORS endpoint is provided; requests use origin-restricted native transports.
-Release support needs a separately approved authenticated HTTPS service and lyric-processing policy.
-
-Run contract and interaction tests without paid requests:
-
-```sh
-node --test tools/test-youtube.mjs server/pronunciation.test.mjs
+```bash
+node --test tools/test-youtube.mjs tools/test-release-guard.mjs server/pronunciation.test.mjs
 ```
 
 ## License

@@ -1,9 +1,8 @@
 package io.github.andrewdongminyoo.singbridge
 
-fun youtubeEmbedHtml(appId: String): String = buildYoutubeEmbedHtml(appId, youtubeDataApiKey)
+fun youtubeEmbedHtml(appId: String): String = buildYoutubeEmbedHtml(appId)
 
-internal fun buildYoutubeEmbedHtml(appId: String, apiKey: String): String {
-    require(apiKey.isEmpty() || Regex("[A-Za-z0-9_-]{1,200}").matches(apiKey))
+internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeCatalogHtml()): String {
     require(Regex("[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+").matches(appId))
     return """
         <!doctype html>
@@ -21,7 +20,6 @@ internal fun buildYoutubeEmbedHtml(appId: String, apiKey: String): String {
         @supports (font: -apple-system-body) { html { font: -apple-system-body; } }
         body { margin: 0; background: #faf7f0; color: #263b35; font-family: system-ui; font-size: 1rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
         /* Taps on controls never start a selection; lyrics and typed text stay selectable. */
-        #lyric-window, #pronunciation-edit-source, input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
         main { max-width: 720px; margin: auto; padding: 16px; }
         label, input { display: block; }
         input { width: 100%; padding: 12px; margin: 8px 0; font: inherit; }
@@ -35,10 +33,9 @@ internal fun buildYoutubeEmbedHtml(appId: String, apiKey: String): String {
         input[type="checkbox"] { accent-color: var(--control-ink); }
         #lyrics-panel-close, #find-another-song { background: transparent; }
         #lyrics-panel-open { background: var(--control-tint); }
-        #return-to-practice { margin-top: 12px; }
         section { overflow-wrap: anywhere; }
         .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-        #practice-screen { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: 720px; margin: auto; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto clamp(200px, 30dvh, 300px) auto minmax(0, 1fr); gap: 8px; }
+        #practice-screen { overflow-y: auto; position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: 720px; margin: auto; padding: 12px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto clamp(200px, 30dvh, 300px) auto minmax(0, 1fr); gap: 8px; }
         .practice-header { min-width: 0; }
         .practice-toolbar { display: flex; align-items: center; gap: 12px; min-width: 0; }
         .practice-toolbar button { flex-shrink: 0; }
@@ -50,26 +47,18 @@ internal fun buildYoutubeEmbedHtml(appId: String, apiKey: String): String {
         #position { margin: 0; font-variant-numeric: tabular-nums; }
         .repeat-option { display: flex; align-items: center; gap: 6px; min-height: 32px; }
         #repeat-song { width: 20px; height: 20px; padding: 0; margin: 0; }
-        #lyric-workspace { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; gap: 8px; }
+        #lyric-workspace { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(6.5rem, 1fr) auto auto; gap: 8px; }
         #lyric-window { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; text-align: left; }
         #lyrics-timing { padding-inline: 12px; }
-        .lyric-row, .lyric-plain { white-space: pre-wrap; margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
-        .lyric-row { min-height: 1.5em; padding-block: 14px; font-size: 1.35rem; font-weight: 700; color: #596d65; transition: color 240ms ease; }
+        .lyric-row { white-space: pre-wrap; margin: 0; line-height: 1.5; overflow-wrap: anywhere; min-height: 1.5em; padding-block: 14px; font-size: 1.35rem; font-weight: 700; color: #596d65; transition: color 240ms ease; }
         button.lyric-row { display: block; width: 100%; padding-inline: 0; border: 0; border-radius: 6px; background: transparent; text-align: inherit; font-family: inherit; }
         button.lyric-row:focus-visible { outline-offset: -2px; }
         button.lyric-row:not(:disabled):active { background: var(--control-tint); box-shadow: none; }
         .pronunciation-layer { display: block; margin-top: 6px; font-size: 1rem; font-weight: 500; color: #235e52; }
-        .pronunciation-languages { display: block; margin-top: 4px; font-size: 0.75rem; font-weight: 600; }
-        .pronunciation-review { text-decoration: underline dotted; text-underline-offset: 4px; }
-        #pronunciation-target, #pronunciation-edit-line, #pronunciation-edit-text { min-height: 44px; padding: 8px; font: inherit; color: inherit; background: #fff; border: 1px solid var(--control-border); border-radius: 10px; }
-        #pronunciation-editor { margin-top: 12px; }
-        #pronunciation-edit-line, #pronunciation-edit-text { display: block; width: 100%; margin-block: 8px; }
-        #pronunciation-edit-text { resize: vertical; }
         .lyric-row.is-current { color: #263b35; }
         @media (prefers-reduced-motion: reduce) { .lyric-row { transition: none; } }
-        .lyric-plain:empty { display: none; }
         #lyrics-placeholder { margin: 12px 0; color: #596d65; }
-        .lyric-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.875rem; }
+        .lyric-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.875rem; }
         .lyric-meta a { color: #235e52; }
         #lyrics-offset-value { margin: 0; font-variant-numeric: tabular-nums; }
         .practice-controls { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--control-border); }
@@ -84,6 +73,8 @@ internal fun buildYoutubeEmbedHtml(appId: String, apiKey: String): String {
         #sync-status { margin-top: 8px; }
         #sync-status:empty { display: none; }
         @media (max-width: 599px) and (max-height: 620px) {
+          .lyric-row { font-size: 1.2rem; padding-block: 8px; }
+          .pronunciation-layer { font-size: 0.875rem; }
           .practice-controls:has(#lyrics-sync[open]) > .control-row { display: none; }
           /* The caption hides on short screens; the timing save result stays visible. */
           #lyrics-sync p:not(#sync-status) { display: none; }
@@ -95,20 +86,6 @@ internal fun buildYoutubeEmbedHtml(appId: String, apiKey: String): String {
         #lyrics-panel::backdrop { background: rgb(0 0 0 / 45%); }
         .panel-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: -16px; padding: 8px 0; background: #faf7f0; }
         .panel-toolbar h2 { margin: 0; font-size: 1.2rem; }
-        #lyrics-results button { display: block; width: 100%; margin: 10px 0; padding: 14px; text-align: left; background: #fff; border: 1px solid #c6d0c9; border-radius: 12px; line-height: 1.45; font-weight: 400; }
-        #lyrics-results button:focus-visible { outline: 2px solid #235e52; outline-offset: 2px; }
-        #lyrics-results button:disabled { opacity: 0.6; }
-        .candidate-title { display: block; font-size: 1.05rem; font-weight: 700; overflow-wrap: anywhere; }
-        .candidate-detail { display: block; margin-top: 3px; color: #596d65; font-size: 0.8rem; overflow-wrap: anywhere; }
-        .candidate-badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 6px; }
-        .candidate-badge { padding: 2px 8px; border-radius: 6px; background: #263b35; color: #faf7f0; font-size: 0.75rem; font-weight: 600; }
-        .candidate-type { background: #faf7f0; color: #263b35; border: 1px solid #c6d0c9; }
-        .candidate-duration { font-variant-numeric: tabular-nums; }
-        .candidate-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 10px; padding-top: 9px; border-top: 1px solid #c6d0c9; color: #596d65; font-size: 0.9rem; overflow-wrap: anywhere; }
-        .saved-practice { display: flex; gap: 8px; margin: 8px 0; }
-        .saved-practice button:first-child { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
-        #lyrics-panel p { overflow-wrap: anywhere; }
-        #video-details, #lyrics-source { font-size: 0.875rem; }
         @media (min-width: 600px) and (max-height: 480px) {
           #practice-screen { max-width: none; grid-template-columns: minmax(200px, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(200px, 1fr) auto; }
           .practice-header { grid-column: 1 / -1; }
@@ -116,31 +93,33 @@ internal fun buildYoutubeEmbedHtml(appId: String, apiKey: String): String {
           .playback-meta { grid-column: 1; grid-row: 3; }
           #lyric-workspace { grid-column: 2; grid-row: 2 / 4; }
         }
+        #lyric-window, input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+        #catalog-list { display: grid; gap: 12px; margin-block: 20px; }
+        #catalog-list button { text-align: left; padding: 16px; }
+        .catalog-detail { display: block; margin-top: 6px; font-size: 0.8125rem; font-weight: 400; color: var(--control-muted); }
+        .song-info { flex: 1 1 6rem; font-size: 0.75rem; min-width: min(100%, 6rem); }
+        #song-credits { max-height: 1.5em; overflow-y: auto; margin: 4px 0; white-space: pre-wrap; }
+        #practice-credits, #lyrics-panel-open { flex-shrink: 0; max-width: 100%; padding: 4px 8px; font-size: 0.75rem; }
+        #credits-list section { margin-block: 24px; }
+        #credits-list p { white-space: pre-wrap; }
         </style>
-        </head>
         <body><main>
+        __CATALOG__
         <section id="discovery-screen" aria-labelledby="discovery-heading">
         <h1 id="discovery-heading" tabindex="-1">노래 찾기</h1>
-        <p>가수와 제목으로 노래를 찾거나 영상 링크를 입력해 주세요.</p>
-        __SEARCH__
-        <form id="open">
-        <label for="video-url">YouTube 영상 링크 또는 ID</label>
-        <input id="video-url" type="text" inputmode="url" autocapitalize="none" autocomplete="off" autocorrect="off"
-          spellcheck="false" placeholder="https://youtu.be/…" maxlength="2048" aria-describedby="video-url-help">
-        <p id="video-url-help" class="candidate-detail">YouTube 링크, 영상 ID, 받은 공유 메시지를 붙여 넣을 수 있어요.</p>
-        <button type="submit">영상 열기</button>
-        </form>
-        <div id="saved-library"></div>
-        <button id="return-to-practice" type="button" hidden>연습으로 돌아가기</button>
+        <p>연습할 곡을 골라 주세요.</p>
+        <p id="catalog-status" role="status" aria-live="polite"></p>
+        <div id="catalog-list"></div>
+        <section aria-label="앱 정보"><button id="catalog-credits" type="button">저작권 안내</button></section>
         </section>
         <section id="practice-screen" aria-labelledby="practice-heading" hidden>
         <header class="practice-header">
         <h1 id="practice-heading" class="visually-hidden" tabindex="-1">노래 연습</h1>
         <div class="practice-toolbar">
-        <button id="find-another-song" type="button">곡 찾기</button>
+        <button id="find-another-song" type="button">곡 목록</button>
         <p id="song-result"></p>
         </div>
-        <p id="status" class="visually-hidden" role="status" aria-live="polite">YouTube를 준비하고 있어요…</p>
+        <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
         </header>
         <div id="viewport"><div id="player"></div></div>
         <div class="playback-meta">
@@ -149,42 +128,25 @@ internal fun buildYoutubeEmbedHtml(appId: String, apiKey: String): String {
         </div>
         __LYRICS__
         </section>
+        <section id="credits-screen" aria-labelledby="credits-heading" hidden>
+        <button id="credits-back" type="button">돌아가기</button>
+        <h1 id="credits-heading" tabindex="-1">저작권 안내</h1>
+        <div id="credits-list"></div>
+        </section>
         </main>
-        __LIBRARY__
         <script>
-        const input = document.getElementById('video-url');
         const songResult = document.getElementById('song-result');
         const repeatSong = document.getElementById('repeat-song');
         const status = document.getElementById('status');
         const position = document.getElementById('position');
         const back = document.getElementById('back');
         const forward = document.getElementById('forward');
+        const catalogStatus = document.getElementById('catalog-status');
         const discoveryScreen = document.getElementById('discovery-screen');
         const practiceScreen = document.getElementById('practice-screen');
-        const returnToPractice = document.getElementById('return-to-practice');
-        let activeVideoId = null;
-        let pendingRecovery = null;
-        let player = null, ready = false, apiReady = false, foreground = true, visible = false, generation = 0;
-        function videoId(value) {
-          const text = value.trim();
-          const valid = /^[A-Za-z0-9_-]{11}$/;
-          if (valid.test(text)) return text;
-          try {
-            const url = new URL(text);
-            if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
-            let id = null;
-            if (url.hostname === 'youtu.be') {
-              if (/^\/[A-Za-z0-9_-]{11}$/.test(url.pathname)) id = url.pathname.slice(1);
-            } else if (['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname)) {
-              if (url.pathname === '/watch') id = url.searchParams.get('v');
-              else {
-                const match = url.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})$/);
-                if (match) id = match[1];
-              }
-            }
-            return id && valid.test(id) ? id : null;
-          } catch (_) { return null; }
-        }
+        const creditsScreen = document.getElementById('credits-screen');
+        let player = null, ready = false, apiReady = false, foreground = true, visible = false;
+        let currentSession = null, creditsOrigin = null;
         function playerStatus(message, prominent = false) {
           status.textContent = message;
           status.className = prominent ? 'player-alert' : 'visually-hidden';
@@ -192,23 +154,26 @@ internal fun buildYoutubeEmbedHtml(appId: String, apiKey: String): String {
         function controls(enabled) { back.disabled = forward.disabled = !enabled; }
         function pause() { if (player && typeof player.pauseVideo === 'function') player.pauseVideo(); }
         function canPlay() { return foreground && !document.hidden && !practiceScreen.hidden && !lyricsPanel.open && visible; }
-        function showPractice() {
-          if (!songResult.textContent) songResult.textContent = '노래 연습';
-          discoveryScreen.hidden = true; practiceScreen.hidden = false;
-          returnToPractice.hidden = false;
-          window.scrollTo?.(0, 0);
-          document.getElementById('practice-heading').focus?.();
+        function isCurrent(session) { return currentSession === session && !session.failed; }
+        function stopSession() {
+          const previous = currentSession;
+          currentSession = null; ready = false;
+          if (previous) {
+            previous.controller.abort();
+            clearTimeout(previous.lyricTimer); clearTimeout(previous.playerTimer);
+          }
+          pause();
+          if (player) player.destroy();
+          player = null;
+          controls(false); resetLyrics();
+          position.textContent = '0:00 / 0:00';
         }
-        document.getElementById('find-another-song').addEventListener('click', function() {
-          pause(); visible = false;
-          practiceScreen.hidden = true; discoveryScreen.hidden = false;
-          window.scrollTo?.(0, 0);
-          document.getElementById('discovery-heading').focus?.();
-        });
-        returnToPractice.addEventListener('click', function() {
-          if (songRequest) cancelSongSearch();
-          showPractice();
-        });
+        function showCatalog() {
+          stopSession(); visible = false;
+          practiceScreen.hidden = true; creditsScreen.hidden = true; discoveryScreen.hidden = false;
+          window.scrollTo?.(0, 0); document.getElementById('discovery-heading').focus();
+        }
+        document.getElementById('find-another-song').addEventListener('click', showCatalog);
         repeatSong.addEventListener('change', function() { if (ready && player) player.setLoop(repeatSong.checked); });
         window.singBridgePause = function() { foreground = false; pause(); };
         window.singBridgeResume = function() { foreground = true; };
@@ -217,114 +182,109 @@ internal fun buildYoutubeEmbedHtml(appId: String, apiKey: String): String {
           visible = entries[0].intersectionRatio >= 0.5;
           if (!visible) pause();
         }, { threshold: [0, 0.5, 1] }).observe(document.getElementById('viewport'));
-        window.onYouTubeIframeAPIReady = function() {
-          apiReady = true;
-          playerStatus('노래를 검색하거나 영상 링크를 입력해 주세요.');
-        };
-        setTimeout(function() {
-          if (!apiReady) songStatus.textContent = 'YouTube에 연결하지 못했어요. 인터넷 연결을 확인하고 화면을 다시 열어 주세요.';
-        }, 15000);
-        document.getElementById('open').addEventListener('submit', function(event) {
-          event.preventDefault();
-          const shared = sharedPracticeCode(input.value);
-          if (shared?.invalid) { songStatus.textContent = '공유 코드를 읽지 못했어요. 받은 메시지를 그대로 붙여 넣어 주세요.'; return; }
-          const id = shared ? shared.videoId : videoId(input.value);
-          if (!id) { songStatus.textContent = '올바른 YouTube 영상 링크나 11자리 ID를 입력해 주세요.'; return; }
-          if (!apiReady) { songStatus.textContent = 'YouTube 연결을 기다리고 있어요. 잠시 후 다시 시도해 주세요.'; return; }
-          cancelSongSearch();
-          if (!shared) { openVideo(id); return; }
-          // A shared code opens like a saved entry: lyrics by ID, then the offset; nothing is saved.
-          input.value = 'https://www.youtube.com/watch?v=' + id;
-          openVideo(id, null, searchSequence, null, '노래 연습', { lyricId: shared.lyricId, offset: shared.offset, shared: true });
-        });
-        function openVideo(id, lyricQuery = null, searchVersion = searchSequence, restoration = null, videoLabel = '노래 연습', saved = null) {
-          if (lyricQuery && !pendingRecovery && ready && activeVideoId) pendingRecovery = {
-            id: activeVideoId, record: selectedLyricRecord, adjustment: lyricAdjustment,
-            query: lyricsQuery.value, position: player.getCurrentTime(), label: songResult.textContent,
-            timingSaveKey
-          };
-          if (!lyricQuery) pendingRecovery = restoration;
-          let fallback = lyricQuery ? pendingRecovery : null;
-          songResult.textContent = restoration ? restoration.label : videoLabel;
-          if (!restoration || !practiceScreen.hidden) showPractice();
-          const current = ++generation;
-          let settled = false, lyricsStarted = false;
-          ready = false; activeVideoId = id; controls(false);
-          resetLyrics();
+        window.onYouTubeIframeAPIReady = function() { apiReady = true; };
+        function failPlayer(session, message) {
+          if (!isCurrent(session)) return;
+          session.failed = true; session.controller.abort();
+          clearTimeout(session.playerTimer); clearTimeout(session.lyricTimer);
+          ready = false; pause();
           if (player) player.destroy();
-          player = null;
-          const target = document.createElement('div'); target.id = 'player';
-          document.getElementById('viewport').replaceChildren(target);
-          position.textContent = '0:00 / 0:00';
-          playerStatus('영상을 준비하고 있어요…');
+          player = null; controls(false); resetLyrics();
+          setLyricStatus('영상 재생이 중단되어 가사 연습을 종료했어요.');
+          playerStatus(message, true);
+        }
+        function applySessionLyrics(session) {
+          if (!isCurrent(session) || !ready || !session.lyricsLoaded || session.controller.signal.aborted) return;
+          applyCatalogLyrics(session.song, session.payload);
+        }
+        async function openCatalogSong(songId) {
+          const song = catalogSongs.find(item => item.id === songId);
+          if (!song) { catalogStatus.textContent = '목록에서 연습할 곡을 골라 주세요.'; return; }
+          if (!song.videoId) { catalogStatus.textContent = '데모 영상을 준비 중이에요. 업로드가 끝나면 연습할 수 있어요.'; return; }
+          if (!apiReady) { catalogStatus.textContent = 'YouTube에 연결하지 못했어요. 연결을 확인하고 다시 선택해 주세요.'; return; }
+          stopSession();
+          const session = { song, controller: new AbortController(), failed: false, lyricsLoaded: false, payload: null };
+          currentSession = session;
+          discoveryScreen.hidden = true; creditsScreen.hidden = true; practiceScreen.hidden = false;
+          songResult.textContent = song.title + ' · ' + song.artist;
+          document.getElementById('song-credits').textContent = song.credits;
+          document.getElementById('practice-heading').focus();
+          catalogStatus.textContent = ''; playerStatus('영상을 준비하고 있어요…');
+          const container = document.createElement('div'); container.id = 'player';
+          document.getElementById('viewport').replaceChildren(container);
+          session.playerTimer = setTimeout(function() {
+            if (isCurrent(session) && !ready) failPlayer(session, '영상을 준비하지 못했어요. 곡 목록에서 다시 선택해 주세요.');
+          }, 15000);
           player = new YT.Player('player', {
-            videoId: id, width: '100%', height: '100%',
-            playerVars: { loop: repeatSong.checked ? 1 : 0, playlist: id, start: restoration && Number.isFinite(restoration.position) ? Math.max(0, Math.floor(restoration.position)) : 0, autoplay: 0, controls: 1, playsinline: 1, fs: 0, origin: '__APP_ORIGIN__', rel: 0 },
+            videoId: song.videoId,
+            playerVars: { autoplay: 0, controls: 1, playsinline: 1, loop: repeatSong.checked ? 1 : 0,
+              playlist: song.videoId, origin: '__APP_ORIGIN__' },
             events: {
               onReady: function() {
-                if (current !== generation) return;
-                settled = true; ready = true; controls(true);
+                if (!isCurrent(session)) return;
+                clearTimeout(session.playerTimer); ready = true; controls(true);
                 player.setLoop(repeatSong.checked);
-                playerStatus('YouTube 플레이어의 재생 버튼을 눌러 주세요.');
                 if (!canPlay()) pause();
-                if (restoration) {
-                  pendingRecovery = null;
-                  lyricsQuery.value = restoration.query;
-                  if (restoration.record) {
-                    chooseLyrics(restoration.record, current);
-                    lyricAdjustment = restoration.adjustment;
-                    lyricsOffset.value = String(lyricAdjustment); refreshLyrics();
-                    // A restored practice keeps automatic timing saves only if it had them before (#76).
-                    timingSaveKey = restoration.timingSaveKey ?? null;
-                  }
-                }
-                if (saved && !lyricsStarted) {
-                  lyricsStarted = true;
-                  lyricFinished = lyricFinished.then(function() {
-                    if (current !== generation || searchVersion !== searchSequence || !ready) return;
-                    return searchLyrics('', saved);
-                  });
-                }
-                if (lyricQuery && !lyricsStarted) {
-                  lyricsStarted = true;
-                  // A song search goes straight to the lyric candidates unless the user moved on before the player was ready (#86).
-                  if (searchVersion === searchSequence && !practiceScreen.hidden && foreground && !document.hidden && !lyricsPanel.open) openLyricsPanel();
-                  lyricFinished.then(function() {
-                    if (current !== generation || searchVersion !== searchSequence || !ready) return;
-                    lyricsQuery.value = lyricQuery;
-                    return startLyricSearch(lyricQuery);
-                  });
-                }
+                playerStatus('재생 버튼을 눌러 연습을 시작하세요.'); applySessionLyrics(session);
               },
               onStateChange: function(event) {
-                if (current !== generation) return;
-                if (event.data === 1) { fallback = null; pendingRecovery = null; }
+                if (!isCurrent(session)) return;
                 if (event.data === 1 && !canPlay()) { pause(); return; }
                 const messages = { '0': repeatSong.checked ? '같은 곡을 다시 재생해요.' : '재생이 끝났어요.', '1': '재생 중', '2': '일시정지', '3': '영상을 불러오는 중…' };
                 if (messages[event.data]) playerStatus(messages[event.data]);
               },
+              onAutoplayBlocked: function() {
+                if (!isCurrent(session)) return;
+                playerStatus('영상 안의 재생 버튼을 눌러 주세요.', true);
+              },
               onError: function(event) {
-                if (current !== generation) return;
-                settled = true; ready = false; controls(false);
-                if (restorePrevious()) return;
-                playerStatus(event.data === 153
-                  ? 'YouTube가 앱 연결을 확인하지 못했어요. 화면을 닫고 다시 시도해 주세요. (153)'
-                  : '이 영상을 여기서 재생할 수 없어요. 다른 영상 링크를 선택해 주세요. (' + event.data + ')', true);
+                failPlayer(session, event.data === 153
+                  ? 'YouTube가 앱 연결을 확인하지 못했어요. 곡 목록에서 다시 선택해 주세요. (153)'
+                  : '이 곡의 영상을 재생할 수 없어 연습을 멈췄어요. 곡 목록으로 돌아가 주세요.');
               }
             }
           });
-          function restorePrevious() {
-            if (!fallback) return false;
-            const previous = fallback; fallback = null;
-            songStatus.textContent = '검색한 영상을 재생할 수 없어 이전 영상으로 돌아왔어요. 다른 검색어나 링크를 입력해 주세요.';
-            input.value = 'https://www.youtube.com/watch?v=' + previous.id;
-            openVideo(previous.id, null, searchVersion, previous);
-            return true;
-          }
-          setTimeout(function() {
-            if (current === generation && !settled && !restorePrevious()) playerStatus('영상을 준비하지 못했어요. 연결을 확인하거나 다른 영상 링크를 선택해 주세요.', true);
+          session.lyricTimer = setTimeout(function() {
+            if (!isCurrent(session) || session.lyricsLoaded) return;
+            session.controller.abort(); setLyricStatus('가사를 불러오지 못했어요. 곡 목록에서 다시 선택해 주세요.');
           }, 15000);
+          try {
+            const payload = await catalogLyricSource.load(song.id, session.controller.signal);
+            if (!isCurrent(session) || session.controller.signal.aborted) return;
+            session.payload = validateCatalogLyrics(song, payload); session.lyricsLoaded = true;
+            clearTimeout(session.lyricTimer); applySessionLyrics(session);
+          } catch (_) {
+            if (!isCurrent(session) || session.controller.signal.aborted) return;
+            clearTimeout(session.lyricTimer); setLyricStatus('가사를 불러오지 못했어요. 곡 목록에서 다시 선택해 주세요.');
+          }
         }
+        function showCredits(origin) {
+          creditsOrigin = { practice: !practiceScreen.hidden, focus: origin };
+          pause(); practiceScreen.hidden = true; discoveryScreen.hidden = true; creditsScreen.hidden = false;
+          const list = document.getElementById('credits-list'); list.replaceChildren();
+          for (const song of catalogSongs) {
+            const section = document.createElement('section'), heading = document.createElement('h2'), text = document.createElement('p');
+            heading.textContent = song.title + ' · ' + song.artist; text.textContent = song.credits;
+            section.append(heading, text); list.append(section);
+          }
+          document.getElementById('credits-heading').focus(); window.scrollTo?.(0, 0);
+        }
+        function closeCredits() {
+          creditsScreen.hidden = true;
+          practiceScreen.hidden = !creditsOrigin?.practice; discoveryScreen.hidden = !!creditsOrigin?.practice;
+          creditsOrigin?.focus?.focus(); creditsOrigin = null;
+        }
+        document.getElementById('catalog-credits').addEventListener('click', function() { showCredits(this); });
+        document.getElementById('practice-credits').addEventListener('click', function() { showCredits(this); });
+        document.getElementById('credits-back').addEventListener('click', closeCredits);
+        const catalogList = document.getElementById('catalog-list');
+        for (const song of catalogSongs) {
+          const button = document.createElement('button'); button.type = 'button'; button.textContent = song.title;
+          const detail = document.createElement('span'); detail.className = 'catalog-detail';
+          detail.textContent = song.artist + (song.videoId ? '' : ' · 데모 영상 준비 중'); button.append(detail);
+          button.addEventListener('click', () => openCatalogSong(song.id)); catalogList.append(button);
+        }
+        if (!catalogSongs.length) catalogStatus.textContent = '아직 연습할 곡이 없어요.';
         function time(seconds) {
           const value = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
           return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
@@ -346,9 +306,6 @@ internal fun buildYoutubeEmbedHtml(appId: String, apiKey: String): String {
         <script src="https://www.youtube.com/iframe_api"></script>
         </body></html>
     """.trimIndent().replace("__APP_ORIGIN__", "https://$appId")
-        .replace("__SEARCH__", youtubeSearchHtml())
         .replace("__LYRICS__", youtubeLyricsHtml())
-        .replace("__PRONUNCIATION__", youtubePronunciationHtml())
-        .replace("__LIBRARY__", youtubeLibraryHtml())
-        .replace("__YOUTUBE_API_KEY__", apiKey)
+        .replace("__CATALOG__", catalogHtml)
 }

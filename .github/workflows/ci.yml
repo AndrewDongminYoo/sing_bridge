@@ -66,12 +66,20 @@ jobs:
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
           test -x "$ANDROID_HOME/build-tools/36.0.0/aapt2"
 
+      - name: Verify sample catalog release rejection
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/verify-catalog-release.sh ./gradlew --no-daemon :shared:verifyReleaseCatalog
+          bash tools/verify-catalog-release.sh ./gradlew --no-daemon :androidApp:assembleRelease -x :shared:verifyReleaseCatalog
+          bash tools/verify-catalog-release.sh ./gradlew --no-daemon :androidApp:bundleRelease -x :shared:verifyReleaseCatalog
+
       - name: Run JVM tests and Android build checks
         shell: bash
         run: ./gradlew --no-daemon :shared:jvmTest :androidApp:assembleDebug :androidApp:lintDebug
 
       - name: Test shared YouTube player JavaScript
-        run: node --test tools/test-youtube.mjs server/pronunciation.test.mjs
+        run: node --test tools/test-youtube.mjs tools/test-release-guard.mjs server/pronunciation.test.mjs
 
       - name: Test LRCLIB coverage tool
         run: node --test tools/lyrics-coverage/coverage.test.mjs
@@ -228,6 +236,14 @@ jobs:
           set -euo pipefail
           xcodegen generate --spec iosApp/project.yml
           xcodebuild -project iosApp/SingBridge.xcodeproj -scheme SingBridge -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+
+      - name: Verify the app Archive rejects the sample catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/verify-catalog-release.sh ./gradlew --no-daemon :shared:linkReleaseFrameworkIosSimulatorArm64 -x :shared:verifyReleaseCatalog
+          bash tools/verify-catalog-release.sh xcodebuild -project iosApp/SingBridge.xcodeproj -scheme SingBridge -configuration Release -destination 'generic/platform=iOS' -archivePath build/catalog-guard.xcarchive -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO archive
+          bash tools/verify-catalog-release.sh xcodebuild -project iosApp/SingBridge.xcodeproj -scheme SingBridge -configuration Debug -destination 'generic/platform=iOS' -archivePath build/catalog-debug-guard.xcarchive -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO archive
 
   trunk:
     name: Trunk checks

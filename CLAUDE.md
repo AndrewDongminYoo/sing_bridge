@@ -28,29 +28,31 @@ The **연습** and **내 노래** tabs are Compose Multiplatform screens in `sha
 `commonTest` drives `PracticeSession` with a controlled `AudioPlayer`, so practice behavior is tested on the JVM target without a device.
 `SongLibrary` switches between the bundled sample and an imported song; the platform hosts own file picking and persistence (`androidApp/.../LastSongStore.kt`, `iosApp/SingBridge/LastSongStore.swift`, `SongImporter.swift`).
 
-### YouTube practice: one WebView page stored in Kotlin strings
+### Catalog practice: one WebView page stored in Kotlin strings
 
-The **노래 찾기** tab, where the app opens, is not Compose.
-It is a single HTML/JS page that lives in Kotlin raw strings:
+The **노래 찾기** tab is a shared HTML/JS page, not Compose.
+`YouTubeEmbed.kt` assembles `YouTubeCatalog.kt` and `YouTubeLyrics.kt` into the native WebView at the existing HTTPS app origin.
+The catalog fragment owns metadata, original demo timestamps, and the asynchronous `catalogLyricSource.load(songId, signal)` boundary.
+The lyric fragment owns rendering, scrolling, line seeking, and session-only timing adjustment.
+A session object gates lyric responses, player callbacks, and timeouts; returning to the catalog invalidates it.
 
-- `YouTubeEmbed.kt` holds the page template and replaces the placeholders `__SEARCH__`, `__LYRICS__`, `__PRONUNCIATION__`, and `__LIBRARY__` with the fragments from `YouTubeSearch.kt`, `YouTubeLyrics.kt`, `YouTubePronunciation.kt`, and `YouTubeLibrary.kt`.
-- `__YOUTUBE_API_KEY__` comes from `youtubeDataApiKey`, which the `generateYouTubeConfig` task in `shared/build.gradle.kts` writes under `shared/build/generated/youtubeConfig`.
-- Android `YouTubePlayerView.kt` and iOS `YouTubeScreen.swift` load the page with the base URL `https://<app id>/`, which also replaces `__APP_ORIGIN__`.
-- Saved practices, including their pronunciation layers, are stored by the `YouTubeLibrary.kt` script in WebView `localStorage`, not in Kotlin.
+`tools/test-youtube.mjs` assembles the raw fragments in their shipped order and runs them with a controlled DOM, player, clock, and storage spy.
+It imports `tools/test-catalog.mjs` for source validation.
+Keep each fragment's HTML as its first raw string literal.
+The catalog's second raw string holds its sample timeline JSON; the HTML builder escapes that data and inserts the catalog after the other page fragments.
+JVM tests also inspect the Kotlin-assembled page.
 
-`tools/test-youtube.mjs` reads these Kotlin files as text, takes the first `"""` block of each, and runs its `<script>` contents in `node:vm` with fake DOM, player, network, and storage objects.
-So page logic is tested by Node, not by Gradle, and each of those files must keep its HTML as the first raw string literal.
+The catalog entries use the confirmed original demo video; entries without a video remain unavailable.
+`tools/generate_catalog_demo.py` produces matching local media from the source timeline.
+Actual private lyric delivery remains undecided, and `verifyReleaseCatalog` rejects store builds.
+See the README for the actual Android and iOS Archive checks.
 
-### Pronunciation server path
+### Disconnected legacy code
 
-AI pronunciation requests go from the page script to a native transport, then to the loopback server in `server/`:
-
-```log
-page script → Android WebMessagePort / iOS WKScriptMessageHandler (PronunciationBridge.kt / .swift)
-            → http://127.0.0.1:18773/pronunciation → server/index.mjs → OpenAI
-```
-
-`server/pronunciation.test.mjs` covers the server contract without paid requests.
+`YouTubeLibrary.kt`, `YouTubePronunciation.kt`, native pronunciation/share bridge classes, and `server/` remain for step 2 deletion.
+The page does not inject these fragments or register their bridges, and never accesses their old storage.
+Do not disable DOM storage before step 2 can clear the old saved-practice key at the same origin.
+Local imported-song persistence is separate and remains active.
 
 ### Tab hosting
 

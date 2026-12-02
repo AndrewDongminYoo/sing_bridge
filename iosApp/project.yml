@@ -26,6 +26,10 @@ targets:
       - name: Build shared Kotlin framework
         script: |
           set -eu
+          if [ "${ACTION:-}" = "install" ] || [ "${CONFIGURATION:-}" != "Debug" ]; then
+            echo "Production catalog source is not configured; sample catalog cannot be released" >&2
+            exit 1
+          fi
           cd "$SRCROOT/.."
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
         basedOnDependencyAnalysis: false
