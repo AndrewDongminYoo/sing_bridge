@@ -29,10 +29,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -65,6 +66,7 @@ import io.github.andrewdongminyoo.singbridge.theme.SingBridgeIcons
 import io.github.andrewdongminyoo.singbridge.theme.SingBridgeLyricTypography
 import io.github.andrewdongminyoo.singbridge.theme.SingBridgeShapes
 import io.github.andrewdongminyoo.singbridge.theme.SingBridgeTheme
+import io.github.andrewdongminyoo.singbridge.theme.SingBridgeTypography
 import io.github.andrewdongminyoo.singbridge.theme.singBridgeLyricTypography
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -163,13 +165,13 @@ fun App(
             delay(80)
         }
     }
-    val activeLine = track.activeLineAt(state.playback.positionMs)
+    val playingLine = if (state.playback.isPlaying) track.activeLineAt(state.playback.positionMs) else null
     val controlsEnabled = !suspended && state.playback.isReady && state.playback.error == null
     LaunchedEffect(session) { listState.scrollToItem(0) }
-    LaunchedEffect(activeLine) {
-        if (state.playback.isPlaying && activeLine != null) {
+    LaunchedEffect(playingLine) {
+        if (playingLine != null) {
             val firstLyric = if (state.playback.error == null) 1 else 2
-            listState.animateScrollToItem(firstLyric + activeLine)
+            listState.animateScrollToItem(firstLyric + playingLine)
         }
     }
 
@@ -188,7 +190,8 @@ fun App(
                         draggedPosition?.let { position -> update { session.seekTo(position.toLong()) } }
                         draggedPosition = null
                     },
-                    onRestart = { update { session.seekTo(0) } },
+                    onPrevious = { update(session::previousLine) },
+                    onNext = { update(session::nextLine) },
                     onTogglePlayback = { update(session::togglePlayback) },
                     onToggleRepeat = { update(session::toggleRepeat) },
                     onToggleLyrics = { update(session::toggleLyrics) },
@@ -208,7 +211,7 @@ fun App(
                     item {
                         Text(
                             title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = SingBridgeTypography.contentTitle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -267,7 +270,8 @@ fun App(
                         LyricCard(
                             line = line,
                             index = index,
-                            active = activeLine == index,
+                            playing = playingLine == index,
+                            isNext = playingLine != null && index == playingLine + 1,
                             isSelected = state.selectedLine == index,
                             isRepeating = state.repeatEnabled && state.selectedLine == index,
                             hidden = state.lyricsHidden,
@@ -329,7 +333,8 @@ private fun PracticeControls(
     enabled: Boolean,
     onPositionChange: (Float) -> Unit,
     onPositionChangeFinished: () -> Unit,
-    onRestart: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
     onTogglePlayback: () -> Unit,
     onToggleRepeat: () -> Unit,
     onToggleLyrics: () -> Unit,
@@ -340,23 +345,25 @@ private fun PracticeControls(
                 Modifier.widthIn(max = SingBridgeDimensions.practiceMaxWidth).fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = SingBridgeDimensions.screenMargin, vertical = SingBridgeDimensions.space4),
+                verticalArrangement = Arrangement.spacedBy(SingBridgeDimensions.space8),
             ) {
                 Row(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(SingBridgeDimensions.space4),
+                    horizontalArrangement = Arrangement.spacedBy(SingBridgeDimensions.space8),
                 ) {
-                    PracticeFilterChip(
-                        "선택 구절 반복",
-                        icon = if (state.repeatEnabled) SingBridgeIcons.repeatOne else SingBridgeIcons.repeat,
-                        selected = state.repeatEnabled,
+                    PracticeOutlinedAction(
+                        if (state.repeatEnabled) "구절 반복 끄기" else "구절 반복 켜기",
+                        icon = SingBridgeIcons.repeat,
                         onClick = onToggleRepeat,
                         enabled = enabled,
+                        modifier = Modifier.weight(1f),
                     )
-                    PracticeFilterChip(
-                        if (state.lyricsHidden) "가사 보기" else "가사 가리기",
+                    PracticeOutlinedAction(
+                        if (state.lyricsHidden) "가사 보기" else "가사 숨기기",
                         icon = if (state.lyricsHidden) SingBridgeIcons.visibility else SingBridgeIcons.visibilityOff,
-                        selected = state.lyricsHidden,
                         onClick = onToggleLyrics,
+                        enabled = true,
+                        modifier = Modifier.weight(1f),
                     )
                 }
                 PracticePlayerCard(
@@ -366,7 +373,8 @@ private fun PracticeControls(
                     enabled = enabled,
                     onPositionChange = onPositionChange,
                     onPositionChangeFinished = onPositionChangeFinished,
-                    onRestart = onRestart,
+                    onPrevious = onPrevious,
+                    onNext = onNext,
                     onTogglePlayback = onTogglePlayback,
                 )
             }
@@ -383,62 +391,57 @@ private fun PracticePlayerCard(
     enabled: Boolean,
     onPositionChange: (Float) -> Unit,
     onPositionChangeFinished: () -> Unit,
-    onRestart: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
     onTogglePlayback: () -> Unit,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = SingBridgeShapes.card,
         color = SingBridgeColors.primary,
-        contentColor = SingBridgeColors.background,
+        contentColor = SingBridgeColors.surface,
     ) {
         Row(
             Modifier.padding(horizontal = SingBridgeDimensions.space12, vertical = SingBridgeDimensions.space8),
             horizontalArrangement = Arrangement.spacedBy(SingBridgeDimensions.space8),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val label = when {
-                playback.error != null -> "재생 불가"
-                !playback.isReady -> "음원 준비 중"
-                playback.isPlaying -> "일시정지"
-                else -> "재생"
-            }
-            Button(
-                onClick = onTogglePlayback,
-                modifier = if (enabled) {
-                    Modifier.size(SingBridgeDimensions.buttonHeight)
-                } else {
-                    Modifier.heightIn(min = SingBridgeDimensions.buttonHeight)
-                },
-                enabled = enabled,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = SingBridgeColors.background,
-                    contentColor = SingBridgeColors.primary,
-                    disabledContainerColor = SingBridgeColors.subtle,
-                    disabledContentColor = SingBridgeColors.secondary,
-                ),
-                contentPadding = PaddingValues(SingBridgeDimensions.space8),
-            ) {
-                if (enabled) {
-                    PlaybackIcon(label, playing = playback.isPlaying)
-                } else {
-                    Text(label)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onPrevious,
+                    modifier = Modifier.size(SingBridgeDimensions.buttonHeight),
+                    enabled = enabled,
+                ) {
+                    Icon(SingBridgeIcons.skipPrevious, contentDescription = "이전 구절")
                 }
-            }
-            TextButton(
-                onClick = onRestart,
-                modifier = Modifier.heightIn(min = SingBridgeDimensions.buttonHeight),
-                enabled = enabled,
-                shape = SingBridgeShapes.button,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = SingBridgeColors.background,
-                    disabledContentColor = SingBridgeColors.border,
-                ),
-                contentPadding = PaddingValues(SingBridgeDimensions.space4),
-            ) {
-                PracticeActionIcon(SingBridgeIcons.replay)
-                Text("처음부터")
+                Button(
+                    onClick = onTogglePlayback,
+                    modifier = Modifier.size(SingBridgeDimensions.buttonHeight),
+                    enabled = enabled,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SingBridgeColors.surface,
+                        contentColor = SingBridgeColors.primary,
+                        disabledContainerColor = SingBridgeColors.subtle,
+                        disabledContentColor = SingBridgeColors.secondary,
+                    ),
+                    contentPadding = PaddingValues(SingBridgeDimensions.space8),
+                ) {
+                    val label = when {
+                        playback.error != null -> "재생 불가"
+                        !playback.isReady -> "음원 준비 중"
+                        playback.isPlaying -> "일시정지"
+                        else -> "재생"
+                    }
+                    PlaybackIcon(label, playing = playback.isPlaying)
+                }
+                IconButton(
+                    onClick = onNext,
+                    modifier = Modifier.size(SingBridgeDimensions.buttonHeight),
+                    enabled = enabled,
+                ) {
+                    Icon(SingBridgeIcons.skipNext, contentDescription = "다음 구절")
+                }
             }
             Column(Modifier.weight(1f).padding(top = SingBridgeDimensions.space4)) {
                 Text(
@@ -447,7 +450,7 @@ private fun PracticePlayerCard(
                 )
                 val progressColors = SliderDefaults.colors(
                     activeTrackColor = SingBridgeColors.accent,
-                    inactiveTrackColor = SingBridgeColors.background,
+                    inactiveTrackColor = SingBridgeColors.surface,
                     disabledActiveTrackColor = SingBridgeColors.secondary,
                     disabledInactiveTrackColor = SingBridgeColors.border,
                 )
@@ -478,13 +481,14 @@ private fun PracticePlayerCard(
 
 @Composable
 private fun PlaybackIcon(label: String, playing: Boolean) {
+    val iconColor = LocalContentColor.current
     Canvas(
         Modifier.size(SingBridgeDimensions.controlIconSize).semantics { text = AnnotatedString(label) },
     ) {
         if (playing) {
             listOf(size.width * 0.32f, size.width * 0.68f).forEach { x ->
                 drawLine(
-                    SingBridgeColors.primary,
+                    iconColor,
                     start = Offset(x, size.height * 0.18f),
                     end = Offset(x, size.height * 0.82f),
                     strokeWidth = size.width / 12f,
@@ -498,7 +502,7 @@ private fun PlaybackIcon(label: String, playing: Boolean) {
                     lineTo(size.width * 0.28f, size.height * 0.88f)
                     close()
                 },
-                SingBridgeColors.primary,
+                iconColor,
             )
         }
     }
@@ -523,38 +527,33 @@ private fun PracticePrimaryButton(text: String, onClick: () -> Unit, enabled: Bo
 }
 
 @Composable
-private fun PracticeFilterChip(
+private fun PracticeOutlinedAction(
     text: String,
     icon: ImageVector,
-    selected: Boolean,
     onClick: () -> Unit,
-    enabled: Boolean = true,
+    enabled: Boolean,
+    modifier: Modifier,
 ) {
-    FilterChip(
-        selected = selected,
+    OutlinedButton(
         onClick = onClick,
-        label = { Text(text, style = MaterialTheme.typography.labelLarge) },
-        leadingIcon = { Icon(icon, contentDescription = null, Modifier.size(FilterChipDefaults.IconSize)) },
+        modifier = modifier.heightIn(min = SingBridgeDimensions.buttonHeight),
         enabled = enabled,
         shape = SingBridgeShapes.button,
-        colors = FilterChipDefaults.filterChipColors(
+        border = BorderStroke(SingBridgeDimensions.borderWidth, SingBridgeColors.border),
+        colors = ButtonDefaults.outlinedButtonColors(
             containerColor = SingBridgeColors.surface,
-            labelColor = SingBridgeColors.primary,
-            iconColor = SingBridgeColors.primary,
+            contentColor = SingBridgeColors.primary,
             disabledContainerColor = SingBridgeColors.subtle,
-            disabledLabelColor = SingBridgeColors.secondary,
-            disabledLeadingIconColor = SingBridgeColors.secondary,
-            disabledSelectedContainerColor = SingBridgeColors.subtle,
-            selectedContainerColor = SingBridgeColors.subtle,
-            selectedLabelColor = SingBridgeColors.primary,
-            selectedLeadingIconColor = SingBridgeColors.primary,
+            disabledContentColor = SingBridgeColors.secondary,
         ),
-        border = if (enabled && !selected) {
-            BorderStroke(SingBridgeDimensions.borderWidth, SingBridgeColors.border)
-        } else {
-            null
-        },
-    )
+        contentPadding = PaddingValues(
+            horizontal = SingBridgeDimensions.space8,
+            vertical = SingBridgeDimensions.space4,
+        ),
+    ) {
+        PracticeActionIcon(icon)
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
 }
 
 @Composable
@@ -571,7 +570,8 @@ private fun PracticeNotice(message: String) {
 private fun LyricCard(
     line: LyricLine,
     index: Int,
-    active: Boolean,
+    playing: Boolean,
+    isNext: Boolean,
     isSelected: Boolean,
     isRepeating: Boolean,
     hidden: Boolean,
@@ -580,31 +580,30 @@ private fun LyricCard(
     onClick: () -> Unit,
 ) {
     val meta = "${index + 1}번 구절 · ${formatTime(line.startMs)}"
-    val showCurrent = active && !isRepeating
+    val status = when {
+        playing -> if (isRepeating) "재생 중 · 반복" else "재생 중"
+        isSelected -> if (isRepeating) "선택됨 · 반복" else "선택됨"
+        isNext -> "다음 구절"
+        else -> null
+    }
     val containerColor = when {
-        showCurrent -> SingBridgeColors.primary
+        playing -> SingBridgeColors.primary
         isSelected -> SingBridgeColors.subtle
         else -> SingBridgeColors.surface
     }
-    val contentColor = if (showCurrent) SingBridgeColors.background else SingBridgeColors.text
-    val border = if (showCurrent) {
-        null
-    } else {
-        BorderStroke(
-            SingBridgeDimensions.borderWidth,
-            if (isSelected) SingBridgeColors.primary else SingBridgeColors.border,
-        )
+    val contentColor = if (playing) SingBridgeColors.background else SingBridgeColors.text
+    val border = when {
+        playing && isRepeating -> BorderStroke(SingBridgeDimensions.repeatBorderWidth, SingBridgeColors.accent)
+        playing -> null
+        isSelected -> BorderStroke(SingBridgeDimensions.borderWidth, SingBridgeColors.accent)
+        else -> BorderStroke(SingBridgeDimensions.borderWidth, SingBridgeColors.border)
     }
     Card(
         modifier = Modifier.fillMaxWidth()
             .semantics {
                 selected = isSelected
                 if (hidden) contentDescription = meta
-                when {
-                    isRepeating -> stateDescription = "반복 중"
-                    active -> stateDescription = "지금 부르는 구절"
-                    isSelected -> stateDescription = "선택한 구절"
-                }
+                if (status != null) stateDescription = status
             }
             .clickable(enabled = enabled, onClickLabel = "${index + 1}번 구절로 이동", onClick = onClick),
         shape = SingBridgeShapes.card,
@@ -616,9 +615,11 @@ private fun LyricCard(
             verticalArrangement = Arrangement.spacedBy(SingBridgeDimensions.space4),
         ) {
             Text(
-                if (isRepeating) "$meta · 반복 중" else meta,
-                modifier = if (hidden) Modifier.clearAndSetSemantics {} else Modifier,
-                color = if (showCurrent) SingBridgeColors.background else SingBridgeColors.secondary,
+                if (status == null) meta else "$meta · $status",
+                modifier = Modifier.clearAndSetSemantics {
+                    if (!hidden) text = AnnotatedString(meta)
+                },
+                color = if (playing) SingBridgeColors.background else SingBridgeColors.secondary,
                 style = MaterialTheme.typography.bodySmall,
             )
             if (!hidden) {

@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -54,8 +55,11 @@ internal object SingBridgeDimensions {
     val cardPadding = space16
     val controlIconSize = 24.dp
     val noticePadding = space16
+    val playbackButtonSize = 56.dp
     val practiceMaxWidth = 600.dp
     val progressTrackHeight = space4
+    val progressThumbSize = 12.dp
+    val repeatBorderWidth = 2.dp
     val screenMargin = space24
 }
 
@@ -103,7 +107,21 @@ fun SingBridgeTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = lightColors, typography = typography, content = content)
 }
 
-internal class SingBridgeLyricTypography(val original: TextStyle, val reading: TextStyle)
+// Keep the Material slots used by the other screens unchanged.
+internal object SingBridgeTypography {
+    val title: TextStyle
+        @Composable @ReadOnlyComposable
+        get() = MaterialTheme.typography.titleMedium.copy(fontSize = 24.sp, lineHeight = 34.sp)
+
+    val contentTitle: TextStyle
+        @Composable @ReadOnlyComposable
+        get() = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 28.sp)
+}
+
+internal class SingBridgeLyricTypography(val original: TextStyle, val reading: TextStyle) {
+    val originalLarge = original.copy(fontSize = 26.sp, lineHeight = 40.sp)
+    val readingLarge = reading.copy(fontSize = 28.sp, lineHeight = 42.sp)
+}
 
 @Composable
 internal fun singBridgeLyricTypography(): SingBridgeLyricTypography {
