@@ -2,20 +2,16 @@ package io.github.andrewdongminyoo.singbridge
 
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.view.View
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
-import org.json.JSONObject
 
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
 internal class YouTubePlayerView(private val activity: ComponentActivity) : FrameLayout(activity) {
     private val webView: WebView
-    private val pronunciation = PronunciationBridge()
-    private val share = ShareBridge(activity)
     private var active = false
     private val packageName = activity.packageName
 
@@ -25,20 +21,13 @@ internal class YouTubePlayerView(private val activity: ComponentActivity) : Fram
             overScrollMode = View.OVER_SCROLL_NEVER
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = true
+            // Lyric taps start the cross-origin player; the page keeps initial playback disabled.
+            settings.mediaPlaybackRequiresUserGesture = false
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String?) {
                     if (url != "https://$packageName/") return
-                    val debug = activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-                    if (debug) pronunciation.attach(view, "https://$packageName")
-                    share.attach(view, "https://$packageName")
-                    val locale = resources.configuration.locales[0].toLanguageTag()
-                    view.evaluateJavascript(
-                        "window.singBridgeConfigurePronunciation(${JSONObject.quote(locale)}, $debug)",
-                        null,
-                    )
                     updatePlayback(view)
                 }
 
@@ -71,8 +60,6 @@ internal class YouTubePlayerView(private val activity: ComponentActivity) : Fram
     }
 
     fun release() {
-        pronunciation.close()
-        share.close()
         webView.stopLoading()
         webView.loadUrl("about:blank")
         webView.removeAllViews()

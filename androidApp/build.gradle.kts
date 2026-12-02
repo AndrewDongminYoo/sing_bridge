@@ -3,6 +3,25 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+tasks.configureEach {
+    if (name in
+        setOf(
+            "assembleRelease",
+            "bundleRelease",
+            "packageRelease",
+            "packageReleaseBundle",
+            "preReleaseBuild",
+            "signReleaseBundle",
+        )
+    ) {
+        dependsOn(":shared:verifyReleaseCatalog")
+        outputs.upToDateWhen { false }
+        doFirst {
+            error("Production catalog source is not configured; sample catalog cannot be released")
+        }
+    }
+}
+
 android {
     namespace = "io.github.andrewdongminyoo.singbridge"
     compileSdk = 36

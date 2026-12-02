@@ -47,6 +47,7 @@ georeoyo
 getprop
 gradlew
 halfwidth
+hfqzfWWCTTQ
 hotseat
 httpclient
 httpcomponents
@@ -71,6 +72,7 @@ KOSCAP
 kotlinx
 ktlint
 kuromoji
+Kyoko
 Launchable
 LDFLAGS
 Leina
@@ -123,6 +125,7 @@ viewports
 Vocaloid
 watashi
 WWDC
+xcarchive
 xcassets
 xcodegen
 xcodeproj
