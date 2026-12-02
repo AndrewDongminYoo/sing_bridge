@@ -191,7 +191,7 @@ fun App(
         if (error == null) playingLine?.let { listState.animateScrollToItem(firstLyricIndex + it) }
     }
     LaunchedEffect(scrollRequest) {
-        if (scrollRequest != 0 && error == null && playingLine == null) {
+        if (scrollRequest != 0 && error == null) {
             listState.animateScrollToItem(firstLyricIndex + state.selectedLine)
         }
     }
