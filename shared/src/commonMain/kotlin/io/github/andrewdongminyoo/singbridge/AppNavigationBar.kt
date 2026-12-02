@@ -2,11 +2,9 @@ package io.github.andrewdongminyoo.singbridge
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -16,10 +14,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import io.github.andrewdongminyoo.singbridge.theme.SingBridgeTheme
 
 @Composable
 fun AppNavigationBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
-    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF235E52), secondaryContainer = Color(0xFFDFEAE3))) {
+    SingBridgeTheme {
         // The bar shares the screens' paper color, so a hairline in the page border color marks where it starts (#75).
         NavigationBar(
             modifier = Modifier.drawWithContent {
@@ -29,7 +28,7 @@ fun AppNavigationBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
             },
             containerColor = Color(0xFFFAF7F0),
         ) {
-            listOf("노래 찾기", "연습", "내 노래").forEachIndexed { index, title ->
+            listOf("노래 찾기", "파일 연습", "내 노래").forEachIndexed { index, title ->
                 NavigationBarItem(
                     selected = selectedIndex == index,
                     onClick = { onSelect(index) },

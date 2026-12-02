@@ -52,6 +52,25 @@ class PracticeSession(val track: PracticeTrack, private val player: AudioPlayer)
         player.seekTo(track.lines[index].startMs)
     }
 
+    fun previousLine() = moveLine(-1)
+
+    fun nextLine() = moveLine(1)
+
+    private fun moveLine(offset: Int) {
+        if (repeatEnabled) {
+            selectLine((selectedLine + offset).coerceIn(track.lines.indices))
+            return
+        }
+        val position = player.snapshot().positionMs
+        val activeLine = track.activeLineAt(position)
+        val destination = when {
+            activeLine != null -> activeLine + offset
+            offset < 0 -> track.lines.indexOfLast { it.startMs < position }
+            else -> track.lines.indexOfFirst { it.startMs > position }.takeIf { it >= 0 } ?: track.lines.lastIndex
+        }
+        selectLine(destination.coerceIn(track.lines.indices))
+    }
+
     fun toggleRepeat() {
         repeatEnabled = !repeatEnabled
         if (repeatEnabled) {

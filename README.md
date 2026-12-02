@@ -27,7 +27,7 @@ The local practice and audio/LRC import flow remain unchanged.
 ## Catalog playback and lyrics
 
 The app opens on **노래 찾기**.
-The **연습** and **내 노래** tabs retain local practice and audio/LRC importing.
+The **파일 연습** and **내 노래** tabs retain local practice and audio/LRC importing.
 The catalog follows [licensed song catalog](docs/specs/2026-12-01-licensed-catalog.md); this increment implements only its sample foundation.
 There is no YouTube search, arbitrary video link entry, LRCLIB search, pronunciation generation, save, or share action on the catalog page.
 
@@ -95,7 +95,7 @@ The Archive check uses the distribution scheme with signing disabled to test the
 ## Import a song
 
 Choose the **내 노래** bottom tab, select an audio file, then select the matching LRC.
-Successful importing returns to **연습** without autoplay.
+Successful importing returns to **파일 연습** without autoplay.
 Audio must be decodable by the native platform and at most 256 MiB; LRC must be UTF-8 and at most 1 MiB.
 The app copies audio into private storage and uses its measured duration.
 The original files are not modified, and broad storage permissions are not requested.
