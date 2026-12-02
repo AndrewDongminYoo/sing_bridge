@@ -2,8 +2,11 @@ package io.github.andrewdongminyoo.singbridge
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -11,9 +14,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
+import io.github.andrewdongminyoo.singbridge.theme.SingBridgeColors
+import io.github.andrewdongminyoo.singbridge.theme.SingBridgeDimensions
 import io.github.andrewdongminyoo.singbridge.theme.SingBridgeTheme
 
 @Composable
@@ -23,20 +26,31 @@ fun AppNavigationBar(selectedIndex: Int, onSelect: (Int) -> Unit) {
         NavigationBar(
             modifier = Modifier.drawWithContent {
                 drawContent()
-                val line = 1.dp.toPx()
-                drawLine(Color(0xFFC6D0C9), Offset(0f, line / 2), Offset(size.width, line / 2), line)
+                val line = SingBridgeDimensions.borderWidth.toPx()
+                drawLine(SingBridgeColors.border, Offset(0f, line / 2), Offset(size.width, line / 2), line)
             },
-            containerColor = Color(0xFFFAF7F0),
+            containerColor = SingBridgeColors.background,
         ) {
+            val caption = MaterialTheme.typography.bodySmall
+            val selectedCaption = caption.copy(fontWeight = MaterialTheme.typography.labelLarge.fontWeight)
+            val itemColors = NavigationBarItemDefaults.colors(
+                selectedIconColor = SingBridgeColors.text,
+                selectedTextColor = SingBridgeColors.text,
+                indicatorColor = SingBridgeColors.accent,
+                unselectedIconColor = SingBridgeColors.secondary,
+                unselectedTextColor = SingBridgeColors.secondary,
+            )
             listOf("노래 찾기", "파일 연습", "내 노래").forEachIndexed { index, title ->
+                val selected = selectedIndex == index
                 NavigationBarItem(
-                    selected = selectedIndex == index,
+                    selected = selected,
                     onClick = { onSelect(index) },
-                    label = { Text(title) },
+                    colors = itemColors,
+                    label = { Text(title, style = if (selected) selectedCaption else caption) },
                     icon = {
-                        Canvas(Modifier.size(24.dp)) {
+                        val ink = LocalContentColor.current
+                        Canvas(Modifier.size(SingBridgeDimensions.controlIconSize)) {
                             val unit = size.width / 24
-                            val ink = Color(0xFF235E52)
                             val stroke = Stroke(2 * unit)
                             when (index) {
                                 0 -> {
