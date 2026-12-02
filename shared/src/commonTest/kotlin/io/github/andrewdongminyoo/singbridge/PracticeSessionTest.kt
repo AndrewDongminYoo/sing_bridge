@@ -17,6 +17,16 @@ class PracticeSessionTest {
         ),
     )
 
+    private val fourLines = PracticeTrack(
+        28_000,
+        listOf(
+            track.lines[0],
+            track.lines[1].copy(endMs = 14_000),
+            track.lines[2].copy(startMs = 14_000, endMs = 20_000),
+            LyricLine("four", 20_000, 28_000, "おはよう", ""),
+        ),
+    )
+
     @Test
     fun highlightsOnlyInsideHalfOpenLineIntervals() {
         assertNull(track.activeLineAt(999))
@@ -52,23 +62,73 @@ class PracticeSessionTest {
     }
 
     @Test
-    fun previousAndNextUseTheSelectedLineWhilePausedAndKeepRepeat() {
+    fun previousAndNextUseThePausedPositionWithoutRepeat() {
         val player = TestPlayer()
         val session = PracticeSession(track, player)
         session.selectLine(1)
-        session.toggleRepeat()
         player.current = PlaybackSnapshot(10_000, isReady = true)
+        session.previousLine()
+        assertEquals(1, session.selectedLine)
+        assertEquals(5_000, player.snapshot().positionMs)
+
+        session.selectLine(2)
+        player.current = PlaybackSnapshot(2_000, isReady = true)
+        session.nextLine()
+        assertEquals(1, session.selectedLine)
+        assertEquals(5_000, player.snapshot().positionMs)
+        assertFalse(player.snapshot().isPlaying)
+        assertFalse(session.repeatEnabled)
+    }
+
+    @Test
+    fun nextUsesTheRepeatTargetAtTheFollowingLineBoundary() {
+        val player = TestPlayer()
+        val session = PracticeSession(fourLines, player)
+        session.selectLine(1)
+        session.toggleRepeat()
+        player.current = PlaybackSnapshot(14_000, isPlaying = true, isReady = true)
+        session.nextLine()
+        assertEquals(2, session.selectedLine)
+        assertEquals(14_000, player.snapshot().positionMs)
+        assertTrue(session.repeatEnabled)
+    }
+
+    @Test
+    fun previousUsesTheRepeatTargetAtTheFollowingLineBoundary() {
+        val player = TestPlayer()
+        val session = PracticeSession(fourLines, player)
+        session.selectLine(1)
+        session.toggleRepeat()
+        player.current = PlaybackSnapshot(14_000, isPlaying = true, isReady = true)
         session.previousLine()
         assertEquals(0, session.selectedLine)
         assertEquals(1_000, player.snapshot().positionMs)
-
-        session.selectLine(1)
-        player.current = PlaybackSnapshot(2_000, isReady = true)
-        session.nextLine()
-        assertEquals(2, session.selectedLine)
-        assertEquals(8_000, player.snapshot().positionMs)
-        assertFalse(player.snapshot().isPlaying)
         assertTrue(session.repeatEnabled)
+    }
+
+    @Test
+    fun previousAndNextAtAnExactStartUseTheNewLineWithoutRepeat() {
+        val player = TestPlayer()
+        val session = PracticeSession(fourLines, player)
+        player.current = PlaybackSnapshot(14_000, isReady = true)
+        session.nextLine()
+        assertEquals(3, session.selectedLine)
+        assertEquals(20_000, player.snapshot().positionMs)
+
+        player.current = PlaybackSnapshot(14_000, isReady = true)
+        session.previousLine()
+        assertEquals(1, session.selectedLine)
+        assertEquals(5_000, player.snapshot().positionMs)
+    }
+
+    @Test
+    fun nextFromNineteenSecondsWhilePausedSeeksToTheFourthLine() {
+        val player = TestPlayer()
+        val session = PracticeSession(fourLines, player)
+        player.current = PlaybackSnapshot(19_000, isReady = true)
+        session.nextLine()
+        assertEquals(3, session.selectedLine)
+        assertEquals(20_000, player.snapshot().positionMs)
     }
 
     @Test
@@ -110,14 +170,37 @@ class PracticeSessionTest {
     }
 
     @Test
-    fun nextFallsBackToTheSelectedLineDuringAPlaybackGap() {
+    fun previousAndNextDuringAPausedGapSeekInTheirOwnDirections() {
         val player = TestPlayer()
         val session = PracticeSession(track, player)
         session.selectLine(1)
-        player.current = PlaybackSnapshot(4_500, isPlaying = true, isReady = true)
+        player.current = PlaybackSnapshot(4_500, isReady = true)
         session.nextLine()
-        assertEquals(2, session.selectedLine)
-        assertEquals(8_000, player.snapshot().positionMs)
+        assertEquals(1, session.selectedLine)
+        assertEquals(5_000, player.snapshot().positionMs)
+
+        session.selectLine(2)
+        player.current = PlaybackSnapshot(4_500, isReady = true)
+        session.previousLine()
+        assertEquals(0, session.selectedLine)
+        assertEquals(1_000, player.snapshot().positionMs)
+    }
+
+    @Test
+    fun previousAndNextBeforeTheFirstLineBothSeekToItsStart() {
+        val player = TestPlayer()
+        val session = PracticeSession(track, player)
+        session.selectLine(2)
+        player.current = PlaybackSnapshot(500, isReady = true)
+        session.nextLine()
+        assertEquals(0, session.selectedLine)
+        assertEquals(1_000, player.snapshot().positionMs)
+
+        session.selectLine(2)
+        player.current = PlaybackSnapshot(500, isReady = true)
+        session.previousLine()
+        assertEquals(0, session.selectedLine)
+        assertEquals(1_000, player.snapshot().positionMs)
     }
 
     @Test
