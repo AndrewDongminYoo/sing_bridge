@@ -1,7 +1,7 @@
 # Design system fonts
 
 The bundled fonts are unmodified variable-weight TTFs from the official [Google Fonts repository](https://github.com/google/fonts/tree/38f49ace70adb7c6cfa5953562eba3fd59a01cb7) at commit `38f49ace70adb7c6cfa5953562eba3fd59a01cb7`.
-Compose Multiplatform 1.10.3 uses `Font` variation settings to select weights 400 and 700 from the same file for each family.
+Compose Multiplatform 1.10.3 uses `Font` variation settings to select weights 400 and 700 for Noto Sans KR and only 700 for Noto Sans JP.
 
 | Bundled file       | Source                     |      Bytes | SHA-256                                                            |
 | ------------------ | -------------------------- | ---------: | ------------------------------------------------------------------ |

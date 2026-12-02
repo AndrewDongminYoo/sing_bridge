@@ -125,11 +125,11 @@ internal class SingBridgeLyricTypography(val original: TextStyle, val reading: T
 
 @Composable
 internal fun singBridgeLyricTypography(): SingBridgeLyricTypography {
-    val japanese = notoFontFamily(Res.font.noto_sans_jp)
+    val japaneseBold = notoBold(Res.font.noto_sans_jp)
     val korean = MaterialTheme.typography.labelLarge.fontFamily
-    return remember(japanese, korean) {
+    return remember(japaneseBold, korean) {
         SingBridgeLyricTypography(
-            original = textStyle(japanese, FontWeight.Bold, 18, 29),
+            original = textStyle(FontFamily(japaneseBold), FontWeight.Bold, 18, 29),
             reading = textStyle(korean, FontWeight.Bold, 20, 30),
         )
     }
@@ -142,9 +142,13 @@ private fun notoFontFamily(resource: FontResource): FontFamily {
         FontWeight.Normal,
         variationSettings = FontVariation.Settings(FontVariation.weight(400)),
     )
-    val bold = Font(resource, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700)))
+    val bold = notoBold(resource)
     return remember(regular, bold) { FontFamily(regular, bold) }
 }
+
+@Composable
+private fun notoBold(resource: FontResource) =
+    Font(resource, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700)))
 
 private fun textStyle(family: FontFamily?, weight: FontWeight, size: Int, lineHeight: Int) = TextStyle(
     fontFamily = family,
