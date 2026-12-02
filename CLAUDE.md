@@ -23,7 +23,7 @@ The app has two practice surfaces built on different technologies.
 
 ### Local practice: Compose
 
-The **연습** and **내 노래** tabs are Compose Multiplatform screens in `shared/src/commonMain`.
+The **파일 연습** and **내 노래** tabs are Compose Multiplatform screens in `shared/src/commonMain`.
 `PracticeSession` holds line highlighting, seeking, and repeat decisions against the `AudioPlayer` interface, which `AndroidAudioPlayer` (Media3) and `IosAudioPlayer` (AVPlayer) implement.
 `commonTest` drives `PracticeSession` with a controlled `AudioPlayer`, so practice behavior is tested on the JVM target without a device.
 `SongLibrary` switches between the bundled sample and an imported song; the platform hosts own file picking and persistence (`androidApp/.../LastSongStore.kt`, `iosApp/SingBridge/LastSongStore.swift`, `SongImporter.swift`).

@@ -61,7 +61,7 @@ Opening credits pauses playback; returning preserves the session's timing adjust
 ## Personal-file practice
 
 **내 노래** lets users import their own audio and a matching LRC file, which contains lyrics with line timestamps.
-**연습** provides local playback, seeking, current-line highlighting, selected-line repeat, and lyric hiding.
+**파일 연습** provides local playback, seeking, current-line highlighting, selected-line repeat, and lyric hiding.
 The last imported song can be restored when the app is reopened.
 Imported lyrics display their original text without generated pronunciation.
 
