@@ -2,7 +2,7 @@
 // The report holds counts and IDs only; lyric and pronunciation text never leave the process.
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { validateResult } from '../../server/pronunciation.mjs';
+import { validateResult } from './legacy-validation.mjs';
 
 const MAX_BYTES = 4 * 1048576;
 const TARGETS = ['ko', 'en'];
@@ -21,7 +21,7 @@ const validEdit = (text) =>
   !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(text);
 
 // Follows validStoredPronunciation in the page script, which checks generated lines with the
-// same contract as the server's validateResult; errors use fixed messages and never echo input.
+// same contract as the former server; errors use fixed messages and never echo input.
 function validateLayer(target, data) {
   if (!TARGETS.includes(target)) invalid('unsupported target language');
   if (!isObject(data) || data.version !== 1 || data.target !== target) {

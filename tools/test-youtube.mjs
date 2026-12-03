@@ -11,7 +11,12 @@ function fragment(name) {
   );
   return existsSync(file) ? readFileSync(file, 'utf8').split('"""')[1] : '';
 }
-function fixture({ playable = true, timeline } = {}) {
+function fixture({
+  playable = true,
+  timeline,
+  storage = new Map(),
+  storageUnavailable = false,
+} = {}) {
   const html = fragment('YouTubeEmbed')
     .replaceAll(
       '__APP_ORIGIN__',
@@ -102,7 +107,7 @@ function fixture({ playable = true, timeline } = {}) {
     },
   };
   const window = {
-    // Chain listeners as a browser does: the pronunciation and share ports both listen for 'message'.
+    // Chain listeners as a browser does.
     addEventListener(type, fn) {
       const previous = this[type];
       this[type] = previous
@@ -125,9 +130,11 @@ function fixture({ playable = true, timeline } = {}) {
     localStorage: Object.fromEntries(
       ['getItem', 'setItem', 'removeItem', 'clear'].map((name) => [
         name,
-        () => {
-          storageCalls.push(name);
-          throw new Error('Storage must not be accessed');
+        (...args) => {
+          storageCalls.push([name, ...args]);
+          if (storageUnavailable || name !== 'removeItem')
+            throw new Error('Storage unavailable or unexpected operation');
+          storage.delete(args[0]);
         },
       ]),
     ),
@@ -283,12 +290,73 @@ function payload(songId, text = 'fixture line') {
 }
 
 // Each fixture executes the shipped scripts; only the external YouTube player and DOM are substituted.
-test('catalog page never reads, writes or deletes old practice storage', async () => {
-  const f = fixture();
+test('catalog startup removes only obsolete storage keys without reading their contents', async () => {
+  const storage = new Map([
+    ['singbridge.practice.v1', '{malformed saved practice'],
+    ['singbridge.pronunciation-target.v1', 'ko'],
+    ['other.setting', 'keep this'],
+  ]);
+  const f = fixture({ storage });
   await f.ready();
   f.element('lyrics-later').click();
   f.element('find-another-song').click();
-  assert.deepEqual(f.storageCalls, []);
+  assert.deepEqual(f.storageCalls, [
+    ['removeItem', 'singbridge.practice.v1'],
+    ['removeItem', 'singbridge.pronunciation-target.v1'],
+  ]);
+  assert.deepEqual([...storage], [['other.setting', 'keep this']]);
+  fixture({ storage });
+  assert.deepEqual([...storage], [['other.setting', 'keep this']]);
+  assert.deepEqual(f.requests, []);
+});
+
+test('catalog playback remains available when the WebView cannot remove old storage', async () => {
+  const f = fixture({ storageUnavailable: true });
+  assert.equal(f.storageCalls[0]?.[0], 'removeItem');
+  await f.ready();
+  assert.equal(f.players.length, 1);
+});
+
+test('old share messages show the ending notice without opening a video or requesting lyrics', () => {
+  const f = fixture();
+  f.window.onYouTubeIframeAPIReady();
+  const input = f.element('old-share-code');
+  const status = f.element('old-share-status');
+  const form = f.element('old-share-form');
+  assert.equal(
+    typeof form.submit,
+    'function',
+    'the old share form must handle submission',
+  );
+  for (const message of [
+    'singbridge:1:abcdefghijk:42:-1250',
+    'singbridge:1:abcdefghijk:42:0\nSingBridge 연습: Example\nhttps://youtu.be/abcdefghijk',
+    'singbridge:1:abcdefghijk:42:600000SingBridge 연습: Examplehttps://youtu.be/abcdefghijk',
+  ]) {
+    input.value = message;
+    let prevented = false;
+    form.submit({
+      preventDefault: () => {
+        prevented = true;
+      },
+    });
+    assert.equal(prevented, true);
+    assert.match(status.textContent, /공유 기능이 종료됐어요/);
+    assert.equal(input.value, '');
+  }
+  for (const message of [
+    'https://youtu.be/abcdefghijk',
+    'singbridge:2:abcdefghijk:42:0',
+    'singbridge:1:abcdefghijk:42:600001',
+    'singbridge:1:abcdefghijk:42:1.2',
+    'singbridge:1:abcdefghijk:9007199254740992:1',
+  ]) {
+    input.value = message;
+    form.submit({ preventDefault() {} });
+    assert.match(status.textContent, /공유 코드를 읽지 못했어요/);
+  }
+  assert.equal(f.element('practice-screen').hidden, true);
+  assert.deepEqual(f.players, []);
   assert.deepEqual(f.requests, []);
 });
 

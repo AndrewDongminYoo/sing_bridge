@@ -1,7 +1,4 @@
-import {
-  validateRequest,
-  validateResult,
-} from '../../server/pronunciation.mjs';
+import { validateRequest, validateResult } from './legacy-validation.mjs';
 
 export function captureCases(data) {
   try {
