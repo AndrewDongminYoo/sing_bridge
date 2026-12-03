@@ -61,71 +61,92 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         .button-primary:not(:disabled) { background: var(--color-primary); color: var(--color-background); border-color: var(--color-primary); }
         .button-primary:not(:disabled):active { background: var(--color-text); border-color: var(--color-text); box-shadow: none; }
         button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
-        input[type="checkbox"] { accent-color: var(--color-primary); }
         #lyrics-panel-close, #find-another-song { background: var(--color-clear); }
         #lyrics-panel-open { background: var(--color-subtle); }
         section { overflow-wrap: anywhere; }
         .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-        #practice-screen { overflow-y: auto; position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: 720px; margin: auto; padding: var(--space-12); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto clamp(200px, 30dvh, 300px) auto minmax(0, 1fr); gap: var(--space-8); }
+        #practice-screen { overflow-y: auto; position: fixed; inset: 0; max-width: 720px; margin: auto; padding: var(--space-12) var(--space-24); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto clamp(200px, 30dvh, 300px) minmax(0, 1fr); gap: var(--space-8); }
         .practice-header { min-width: 0; }
-        .practice-toolbar { display: flex; align-items: center; gap: var(--space-12); min-width: 0; }
-        .practice-toolbar button { flex-shrink: 0; }
-        #song-result { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--type-label) system-ui; }
-        .player-alert { margin: var(--space-4) 0 0; max-height: 5em; overflow-y: auto; }
-        #viewport { min-width: 200px; min-height: 200px; background: var(--color-video); }
+        .practice-toolbar, .song-details { display: flex; align-items: center; gap: var(--space-8); }
+        #practice-heading { margin: 0; font: 700 var(--type-section) system-ui; }
+        #song-result { margin-block-start: var(--space-8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .song-details { flex-wrap: wrap; }
+        #song-display-mode { color: var(--color-primary); }
+        #song-artist { margin: 0; }
+        #viewport { min-width: 200px; min-height: 200px; border-radius: var(--radius-card); background: var(--color-video); }
         #player, iframe { display: block; width: 100%; height: 100%; border: 0; }
-        .playback-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
-        #position { margin: 0; font: var(--type-caption) system-ui; font-variant-numeric: tabular-nums; }
-        .repeat-option { display: flex; align-items: center; gap: var(--space-8); min-height: var(--touch-target); }
-        #repeat-song { width: 20px; height: 20px; padding: 0; margin: 0; }
-        #lyric-workspace { min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(6.5rem, 1fr) auto auto; gap: var(--space-8); }
+        #lyric-workspace { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(6rem, 1fr) auto; gap: var(--space-8); }
         #lyric-window { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; text-align: left; }
-        #lyrics-timing { padding-inline: var(--space-12); }
-        .lyric-row { white-space: pre-wrap; margin: 0; overflow-wrap: anywhere; min-height: 1.5em; padding-block: var(--space-12); font: 700 var(--type-lyric-jp) system-ui; color: var(--color-secondary); transition: color 240ms ease; }
-        button.lyric-row { display: block; width: 100%; min-height: var(--touch-target); padding-inline: 0; border: 0; border-radius: var(--radius-badge); background: var(--color-clear); text-align: inherit; font-family: inherit; }
-        button.lyric-row:focus-visible { outline-offset: -2px; }
-        button.lyric-row:not(:disabled):active { background: var(--color-subtle); box-shadow: none; }
-        .pronunciation-layer { display: block; margin-top: var(--space-4); font: 700 var(--type-lyric-kr) system-ui; color: var(--color-primary); }
-        .lyric-row.is-current { color: var(--color-text); }
-        @media (prefers-reduced-motion: reduce) { .lyric-row { transition: none; } }
-        #lyrics-placeholder { margin: var(--space-12) 0; color: var(--color-secondary); }
-        .lyric-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8); }
-        .lyric-meta a { color: var(--color-primary); }
+        #lyrics-timing { display: grid; gap: var(--space-12); }
+        .lyric-row { white-space: pre-wrap; margin: 0; overflow-wrap: anywhere; font: 700 var(--type-lyric-jp) system-ui; }
+        button.lyric-row {
+          display: block; width: 100%; padding: var(--space-16); border-radius: var(--radius-card);
+          background: var(--color-surface); color: var(--color-text); text-align: inherit;
+        }
+        /* The same metadata is exposed via the button's accessible name. */
+        button.lyric-row::before {
+          content: attr(data-meta); content: attr(data-meta) / ""; display: block; margin-block-end: var(--space-4);
+          color: var(--color-secondary); font: var(--type-caption) system-ui;
+        }
+        button.lyric-row:focus-visible { outline-offset: -4px; }
+        button.lyric-row.is-selected { background: var(--color-subtle); border-color: var(--color-accent); }
+        button.lyric-row.is-playing { background: var(--color-primary); color: var(--color-surface); border-color: var(--color-primary); }
+        button.lyric-row.is-playing::before { color: var(--color-surface); }
+        button.lyric-row.is-playing.is-repeating { border: 2px solid var(--color-accent); padding: calc(var(--space-16) - 1px); }
+        button.lyric-row:not(:disabled):active { box-shadow: inset 0 0 0 1px var(--color-secondary); }
+        .pronunciation-layer { display: block; margin-top: var(--space-4); font: 700 var(--type-lyric-kr) system-ui; }
+        #lyrics-placeholder, .player-alert, #lyrics-status:not(:empty) {
+          margin: 0; padding: var(--space-12); border-radius: var(--radius-control); background: var(--color-notice);
+          display: flex; align-items: start; gap: var(--space-8);
+        }
+        #lyrics-plain:empty, #lyrics-status:empty { margin: 0; }
+        #lyrics-placeholder.is-hidden-message { background: var(--color-clear); padding: 0; color: var(--color-secondary); }
+        .lyric-hint { margin: var(--space-8) 0; }
         #lyrics-offset-value { margin: 0; font-variant-numeric: tabular-nums; }
-        .practice-controls { display: grid; gap: var(--space-8); padding-top: var(--space-8); border-top: 1px solid var(--color-border); }
-        .control-row { display: grid; grid-template-columns: calc(var(--space-32) + var(--space-4)) minmax(0, 1fr); align-items: center; gap: var(--space-8); }
-        .control-caption { color: var(--color-secondary); font: var(--type-caption) system-ui; }
-        .transport-controls, .sync-controls { display: grid; gap: var(--space-8); }
-        .transport-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .sync-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        #lyrics-sync { border-top: 1px solid var(--color-border); }
-        #lyrics-sync summary { min-height: var(--touch-target); padding: var(--space-12) var(--space-4); font: 700 var(--type-label) system-ui; cursor: pointer; }
-        #lyrics-sync p { margin: 0 0 var(--space-8); color: var(--color-secondary); font: var(--type-caption) system-ui; }
+        .practice-controls {
+          display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8);
+          padding-block-start: var(--space-8); border-top: 1px solid var(--color-border);
+        }
+        .sync-controls { display: grid; gap: var(--space-8); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .practice-action {
+          display: flex; align-items: center; justify-content: center; gap: var(--space-4);
+          min-height: var(--touch-target); padding: var(--space-8);
+          border: 1px solid var(--color-border); border-radius: var(--radius-control);
+          background: var(--color-surface); color: var(--color-primary); font: 700 var(--type-label) system-ui;
+        }
+        .practice-action .catalog-icon { inline-size: 1.125rem; block-size: 1.125rem; }
+        .practice-action:disabled { background: var(--color-subtle); color: var(--color-secondary); }
+        .practice-action:disabled .catalog-icon { background: var(--color-secondary); }
+        #lyrics-sync summary { cursor: pointer; list-style: none; }
+        #lyrics-sync summary::-webkit-details-marker { display: none; }
+        .sync-panel {
+          display: grid; gap: var(--space-8); padding: var(--space-12); border: 1px solid var(--color-border);
+          margin-block-start: var(--space-8);
+          border-radius: var(--radius-control); background: var(--color-surface);
+        }
+        #lyrics-sync p { margin: 0; color: var(--color-secondary); font: var(--type-caption) system-ui; }
         #sync-status { margin-top: var(--space-8); }
         #sync-status:empty { display: none; }
         @media (max-width: 599px) and (max-height: 620px) {
-          .lyric-row { padding-block: var(--space-8); }
-          .practice-controls:has(#lyrics-sync[open]) > .control-row { display: none; }
-          /* The caption hides on short screens; the timing save result stays visible. */
-          #lyrics-sync p:not(#sync-status) { display: none; }
+          button.lyric-row { padding-block: var(--space-12); }
+          button.lyric-row.is-playing.is-repeating { padding-block: calc(var(--space-12) - 1px); }
         }
         .practice-controls button { min-width: 0; padding: var(--space-8) var(--space-4); font-variant-numeric: tabular-nums; }
-        .transport-controls button { background: var(--color-subtle); }
         #lyrics-panel { width: min(560px, calc(100% - var(--space-24))); max-height: calc(100dvh - var(--space-24)); padding: var(--space-16); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-background); color: var(--color-text); overflow-y: auto; overscroll-behavior: contain; }
         #lyrics-panel::backdrop { background: var(--color-scrim); }
         .panel-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); position: sticky; top: calc(-1 * var(--space-16)); padding: var(--space-8) 0; background: var(--color-background); }
         .panel-toolbar h2 { margin: 0; font: 700 var(--type-section) system-ui; }
         @media (min-width: 600px) and (max-height: 480px) {
-          #practice-screen { max-width: none; grid-template-columns: minmax(200px, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(200px, 1fr) auto; }
+          #practice-screen { max-width: none; grid-template-columns: minmax(200px, 1fr) minmax(240px, 1fr); grid-template-rows: auto minmax(200px, 1fr); }
           .practice-header { grid-column: 1 / -1; }
           #viewport { grid-column: 1; grid-row: 2; }
-          .playback-meta { grid-column: 1; grid-row: 3; }
-          #lyric-workspace { grid-column: 2; grid-row: 2 / 4; }
+          #lyric-workspace { grid-column: 2; grid-row: 2; }
         }
         #lyric-window, input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-        .song-info { flex: 1 1 6rem; font: var(--type-caption) system-ui; min-width: min(100%, 6rem); }
-        #song-credits { max-height: 1.5em; overflow-y: auto; margin: var(--space-4) 0; white-space: pre-wrap; }
-        #practice-credits, #lyrics-panel-open { flex-shrink: 0; max-width: 100%; padding: var(--space-4) var(--space-8); font: 700 var(--type-caption) system-ui; }
+        #song-credits { margin: var(--space-4) 0 var(--space-8); white-space: pre-wrap; }
+        #song-credits:empty { margin: 0; }
+        #practice-credits { margin-block-start: var(--space-4); }
+        #lyrics-panel-open { justify-self: start; }
         .page-title { margin: 0; font: 700 var(--type-title) system-ui; }
         .section-title { margin: 0; font: 700 var(--type-section) system-ui; }
         .section-row, .credits-header { display: flex; align-items: center; gap: var(--space-8); }
@@ -160,7 +181,8 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         .credits-card dl { display: grid; gap: var(--space-12); margin: var(--space-12) 0 0; }
         .credits-card dd { margin: var(--space-4) 0 0; white-space: pre-wrap; }
         /* Material Symbols Outlined: see composeResources/files/LICENSE-material-symbols.txt. */
-        .catalog-icon {
+        .catalog-icon, .player-alert::before, #lyrics-placeholder:not(.is-hidden-message)::before,
+        #lyrics-status:not(:empty)::before {
           display: block; flex: none; inline-size: 1.5rem; block-size: 1.5rem; background: var(--color-primary);
           -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
         }
@@ -168,7 +190,24 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         .icon-music { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M400-120q-66 0-113-47t-47-113q0-66 47-113t113-47q23 0 42.5 5.5T480-418v-422h240v160H560v400q0 66-47 113t-113 47Z'/%3E%3C/svg%3E"); }
         .icon-chevron { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M504-480 320-664l56-56 240 240-240 240-56-56 184-184Z'/%3E%3C/svg%3E"); background: var(--color-secondary); }
         .icon-back { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z'/%3E%3C/svg%3E"); }
-        .icon-info { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M440-280h80v-240h-80v240Zm40-320q17 0 28.5-11.5T520-640q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640q0 17 11.5 28.5T480-600Zm0 520q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z'/%3E%3C/svg%3E"); }
+        .icon-repeat { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M280-80 120-240l160-160 56 58-62 62h406v-160h80v240H274l62 62-56 58Zm-80-440v-240h486l-62-62 56-58 160 160-160 160-56-58 62-62H280v160h-80Z'/%3E%3C/svg%3E"); }
+        .icon-skip-previous { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M220-240v-480h80v480h-80Zm520 0L380-480l360-240v480Zm-80-240Zm0 90v-180l-136 90 136 90Z'/%3E%3C/svg%3E"); }
+        .icon-skip-next { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M660-240v-480h80v480h-80Zm-440 0v-480l360 240-360 240Zm80-240Zm0 90 136-90-136-90v180Z'/%3E%3C/svg%3E"); }
+        .icon-tune { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M440-120v-240h80v80h320v80H520v80h-80Zm-320-80v-80h240v80H120Zm160-160v-80H120v-80h160v-80h80v240h-80Zm160-80v-80h400v80H440Zm160-160v-240h80v80h160v80H680v80h-80Zm-480-80v-80h400v80H120Z'/%3E%3C/svg%3E"); }
+        .icon-rewind { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M860-240 500-480l360-240v480Zm-400 0L100-480l360-240v480Zm-80-240Zm400 0Zm-400 90v-180l-136 90 136 90Zm400 0v-180l-136 90 136 90Z'/%3E%3C/svg%3E"); }
+        .icon-forward { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M100-240v-480l360 240-360 240Zm400 0v-480l360 240-360 240ZM180-480Zm400 0Zm-400 90 136-90-136-90v180Zm400 0 136-90-136-90v180Z'/%3E%3C/svg%3E"); }
+        .icon-reset { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M440-122q-121-15-200.5-105.5T160-440q0-66 26-126.5T260-672l57 57q-38 34-57.5 79T240-440q0 88 56 155.5T440-202v80Zm80 0v-80q87-16 143.5-83T720-440q0-100-70-170t-170-70h-3l44 44-56 56-140-140 140-140 56 56-44 44h3q134 0 227 93t93 227q0 121-79.5 211.5T520-122Z'/%3E%3C/svg%3E"); }
+        #toggle-lyrics::before { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-146 0-266-81.5T40-500q54-137 174-218.5T480-800q146 0 266 81.5T920-500q-54 137-174 218.5T480-200Zm0-300Zm0 220q113 0 207.5-59.5T832-500q-50-101-144.5-160.5T480-720q-113 0-207.5 59.5T128-500q50 101 144.5 160.5T480-280Z'/%3E%3C/svg%3E"); }
+        #toggle-lyrics[aria-pressed="false"]::before { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='m644-428-58-58q9-47-27-88t-93-32l-58-58q17-8 34.5-12t37.5-4q75 0 127.5 52.5T660-500q0 20-4 37.5T644-428Zm128 126-58-56q38-29 67.5-63.5T832-500q-50-101-143.5-160.5T480-720q-29 0-57 4t-55 12l-62-62q41-17 84-25.5t90-8.5q151 0 269 83.5T920-500q-23 59-60.5 109.5T772-302Zm20 246L624-222q-35 11-70.5 16.5T480-200q-151 0-269-83.5T40-500q21-53 53-98.5t73-81.5L56-792l56-56 736 736-56 56ZM222-624q-29 26-53 57t-41 67q50 101 143.5 160.5T480-280q20 0 39-2.5t39-5.5l-36-38q-11 3-21 4.5t-21 1.5q-75 0-127.5-52.5T300-500q0-11 1.5-21t4.5-21l-84-82Zm319 93Zm-151 75Z'/%3E%3C/svg%3E"); }
+        #toggle-lyrics::before {
+          content: ""; flex: none; inline-size: 1.5rem; block-size: 1.5rem; background: var(--color-primary);
+          -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+        }
+        .icon-info, .player-alert::before, #lyrics-placeholder:not(.is-hidden-message)::before,
+        #lyrics-status:not(:empty)::before {
+          --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M440-280h80v-240h-80v240Zm40-320q17 0 28.5-11.5T520-640q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640q0 17 11.5 28.5T480-600Zm0 520q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z'/%3E%3C/svg%3E");
+          content: "";
+        }
         </style>
         <body><main>
         __CATALOG__
@@ -188,18 +227,21 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         </section>
         <section id="practice-screen" aria-labelledby="practice-heading" hidden>
         <header class="practice-header">
-        <h1 id="practice-heading" class="visually-hidden" tabindex="-1">노래 연습</h1>
         <div class="practice-toolbar">
-        <button id="find-another-song" type="button">곡 목록</button>
-        <p id="song-result"></p>
+        <button id="find-another-song" class="icon-action" type="button" aria-label="곡 목록으로 돌아가기">
+        <span class="catalog-icon icon-back" aria-hidden="true"></span>
+        </button>
+        <h1 id="practice-heading" tabindex="-1">카탈로그 연습</h1>
+        </div>
+        <p id="song-result" class="content-title"></p>
+        <div class="song-details">
+        <span id="song-display-mode"></span>
+        <p id="song-artist" class="caption"></p>
         </div>
         <p id="status" class="visually-hidden" role="status" aria-live="polite"></p>
         </header>
         <div id="viewport"><div id="player"></div></div>
-        <div class="playback-meta">
-        <p id="position">0:00 / 0:00</p>
-        <label class="repeat-option"><input id="repeat-song" type="checkbox" checked>한 곡 반복</label>
-        </div>
+        <p id="position" class="visually-hidden">0:00 / 0:00</p>
         __LYRICS__
         </section>
         <section id="credits-screen" aria-labelledby="credits-heading" hidden>
@@ -214,22 +256,22 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         </main>
         <script>
         const songResult = document.getElementById('song-result');
+        const songArtist = document.getElementById('song-artist');
+        const songDisplayMode = document.getElementById('song-display-mode');
         const repeatSong = document.getElementById('repeat-song');
+        const repeatLabel = document.getElementById('repeat-label');
         const status = document.getElementById('status');
         const position = document.getElementById('position');
-        const back = document.getElementById('back');
-        const forward = document.getElementById('forward');
         const catalogStatus = document.getElementById('catalog-status');
         const discoveryScreen = document.getElementById('discovery-screen');
         const practiceScreen = document.getElementById('practice-screen');
         const creditsScreen = document.getElementById('credits-screen');
         let player = null, ready = false, apiReady = false, foreground = true, visible = false;
-        let currentSession = null, creditsOrigin = null, apiFailed = false;
+        let currentSession = null, creditsOrigin = null, apiFailed = false, repeatEnabled = true;
         function playerStatus(message, prominent = false) {
           status.textContent = message;
           status.className = prominent ? 'player-alert' : 'visually-hidden';
         }
-        function controls(enabled) { back.disabled = forward.disabled = !enabled; }
         function pause() { if (player && typeof player.pauseVideo === 'function') player.pauseVideo(); }
         function canPlay() { return foreground && !document.hidden && !practiceScreen.hidden && !lyricsPanel.open && visible; }
         function isCurrent(session) { return currentSession === session && !session.failed; }
@@ -243,7 +285,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           pause();
           if (player) player.destroy();
           player = null;
-          controls(false); resetLyrics();
+          resetLyrics();
           position.textContent = '0:00 / 0:00';
         }
         function showCatalog() {
@@ -252,7 +294,17 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           window.scrollTo?.(0, 0); document.getElementById('discovery-heading').focus();
         }
         document.getElementById('find-another-song').addEventListener('click', showCatalog);
-        repeatSong.addEventListener('change', function() { if (ready && player) player.setLoop(repeatSong.checked); });
+        function updateRepeatLabel() {
+          repeatLabel.textContent = repeatEnabled ? '곡 반복 끄기' : '곡 반복 켜기';
+          repeatSong.setAttribute('aria-pressed', String(repeatEnabled));
+        }
+        updateRepeatLabel();
+        repeatSong.addEventListener('click', function() {
+          repeatEnabled = !repeatEnabled;
+          updateRepeatLabel();
+          if (ready && player) player.setLoop(repeatEnabled);
+          refreshLyrics();
+        });
         window.singBridgePause = function() { foreground = false; pause(); };
         window.singBridgeResume = function() { foreground = true; };
         document.addEventListener('visibilitychange', function() { if (document.hidden) pause(); });
@@ -275,7 +327,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           clearTimeout(session.playerTimer); clearTimeout(session.lyricTimer);
           ready = false; pause();
           if (player) player.destroy();
-          player = null; controls(false); resetLyrics();
+          player = null; resetLyrics();
           position.textContent = '0:00 / 0:00';
           setLyricStatus('영상 재생이 중단되어 가사 연습을 종료했어요.');
           playerStatus(message, true);
@@ -287,6 +339,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           if (!videoId || videoId === session.song.videoId) return true;
           failPlayer(session, '선택한 곡이 아닌 영상으로 바뀌어 연습을 멈췄어요. 곡 목록에서 다시 선택해 주세요.');
           songResult.textContent = ''; document.getElementById('song-credits').textContent = '';
+          songArtist.textContent = ''; songDisplayMode.textContent = '';
           return false;
         }
         function applySessionLyrics(session) {
@@ -307,7 +360,8 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           const session = { song, controller: new AbortController(), failed: false, lyricsLoaded: false, payload: null };
           currentSession = session;
           discoveryScreen.hidden = true; creditsScreen.hidden = true; practiceScreen.hidden = false;
-          songResult.textContent = song.title + ' · ' + song.artist;
+          songResult.textContent = song.title;
+          songArtist.textContent = song.artist; songDisplayMode.textContent = catalogDisplayMode(song);
           document.getElementById('song-credits').textContent = song.credits;
           document.getElementById('practice-heading').focus();
           catalogStatus.textContent = ''; playerStatus('영상을 준비하고 있어요…');
@@ -318,20 +372,20 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           }, 15000);
           player = new YT.Player('player', {
             videoId: song.videoId,
-            playerVars: { autoplay: 0, controls: 1, fs: 0, playsinline: 1, rel: 0, loop: repeatSong.checked ? 1 : 0,
+            playerVars: { autoplay: 0, controls: 1, fs: 0, playsinline: 1, rel: 0, loop: repeatEnabled ? 1 : 0,
               playlist: song.videoId, origin: '__APP_ORIGIN__' },
             events: {
               onReady: function() {
                 if (!isCurrent(session)) return;
-                clearTimeout(session.playerTimer); ready = true; controls(true);
-                player.setLoop(repeatSong.checked);
+                clearTimeout(session.playerTimer); ready = true;
+                player.setLoop(repeatEnabled);
                 if (!canPlay()) pause();
                 playerStatus('재생 버튼을 눌러 연습을 시작하세요.'); applySessionLyrics(session);
               },
               onStateChange: function(event) {
                 if (!isCurrent(session) || !matchesSessionVideo(session)) return;
                 if (event.data === 1 && !canPlay()) { pause(); return; }
-                const messages = { '0': repeatSong.checked ? '같은 곡을 다시 재생해요.' : '재생이 끝났어요.', '1': '재생 중', '2': '일시정지', '3': '영상을 불러오는 중…' };
+                const messages = { '0': repeatEnabled ? '같은 곡을 다시 재생해요.' : '재생이 끝났어요.', '1': '재생 중', '2': '일시정지', '3': '영상을 불러오는 중…' };
                 if (messages[event.data]) playerStatus(messages[event.data]);
               },
               onAutoplayBlocked: function() {
@@ -419,14 +473,6 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           const value = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
           return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
         }
-        function seek(delta) {
-          if (!ready || !canPlay()) return;
-          const duration = player.getDuration(), current = player.getCurrentTime();
-          if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(current)) return;
-          player.seekTo(Math.max(0, Math.min(duration, current + delta)), true);
-        }
-        back.addEventListener('click', function() { seek(-5); });
-        forward.addEventListener('click', function() { seek(5); });
         setInterval(function() {
           if (ready && !matchesSessionVideo(currentSession)) return;
           refreshLyrics();

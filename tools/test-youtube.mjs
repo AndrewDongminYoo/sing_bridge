@@ -203,7 +203,6 @@ function fixture({ playable = true, timeline } = {}) {
       },
     },
   });
-  element('repeat-song').checked = true;
   element('practice-screen').hidden = true;
   element('credits-screen').hidden = true;
   for (const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))
@@ -360,8 +359,8 @@ test('late A player errors, readiness, states and timeouts cannot stop B', async
   assert.equal(b.pauses, before.pauses);
   assert.equal(f.element('status').textContent, before.status);
   assert.equal(f.currentLyric(), before.lyric);
-  f.element('forward').click();
-  assert.deepEqual(b.seek, [19, true]);
+  f.element('next-phrase').click();
+  assert.deepEqual(b.seek, [20, true]);
 });
 
 test('late A lyric response cannot overwrite B', async () => {
@@ -420,7 +419,7 @@ test('selected player failure stops practice and late lyrics cannot restore it',
   await opening;
   p.options.events.onReady();
   assert.equal(f.element('lyrics-timing').children.length, 0);
-  assert.equal(f.element('forward').disabled, true);
+  assert.equal(f.element('next-phrase').disabled, true);
   assert.match(f.element('status').textContent, /153/);
   assert.equal(
     f.element('lyrics-placeholder').textContent,
@@ -439,13 +438,17 @@ test('empty or failed lyric source keeps the video usable and exposes no stale t
     f.run(`catalogLyricSource.load = ${source}`);
     await f.ready();
     assert.equal(f.element('lyrics-timing').children.length, 0);
-    assert.equal(f.element('forward').disabled, false);
+    assert.equal(f.element('next-phrase').disabled, true);
+    assert.equal(f.element('previous-phrase').disabled, true);
     assert.doesNotMatch(
       f.element('lyrics-placeholder').textContent,
       /private lyric text/,
     );
-    f.element('forward').click();
-    assert.deepEqual(f.players[0].seek, [15, true]);
+    f.element('next-phrase').click();
+    assert.equal(f.players[0].seek, undefined);
+    f.players[0].options.events.onStateChange({ data: 1 });
+    assert.equal(f.players[0].destroyed, false);
+    assert.equal(f.players[0].pauses, 0);
   }
 });
 
@@ -465,7 +468,7 @@ test('lyric timeout aborts the request and ignores a source that resolves after 
   request.resolve(payload('sample-original'));
   await opening;
   assert.equal(f.element('lyrics-timing').children.length, 0);
-  assert.equal(f.element('forward').disabled, false);
+  assert.equal(f.element('next-phrase').disabled, true);
 });
 
 test('player readiness timeout is terminal and cannot be undone by late ready', async () => {
@@ -474,7 +477,7 @@ test('player readiness timeout is terminal and cannot be undone by late ready', 
   const p = f.players[0];
   f.timeouts.filter((timer) => !timer.cleared).forEach((timer) => timer.fn());
   p.options.events.onReady();
-  assert.equal(f.element('forward').disabled, true);
+  assert.equal(f.element('next-phrase').disabled, true);
   assert.equal(f.element('lyrics-timing').children.length, 0);
   assert.equal(p.destroyed, true);
 });
@@ -485,7 +488,7 @@ test('a queued readiness timeout cannot stop the same player after readiness', a
   const p = f.players[0];
   f.timeouts.forEach((timer) => timer.fn());
   assert.equal(p.destroyed, false);
-  assert.equal(f.element('forward').disabled, false);
+  assert.equal(f.element('next-phrase').disabled, false);
 });
 
 test('hidden lyrics and out-of-range positions cannot seek or highlight stale lines', async () => {
@@ -498,15 +501,16 @@ test('hidden lyrics and out-of-range positions cannot seek or highlight stale li
   assert.equal(p.seek, undefined);
   f.element('toggle-lyrics').click();
   p.duration = NaN;
-  f.element('forward').click();
+  f.element('next-phrase').click();
   assert.equal(p.seek, undefined);
   p.duration = 1;
   f.element('lyrics-timing').children[0].click({ detail: 0 });
   assert.equal(p.seek, undefined);
   p.duration = 100;
   p.position = 99;
-  f.element('forward').click();
-  assert.deepEqual(p.seek, [100, true]);
+  f.element('next-phrase').click();
+  assert.deepEqual(p.seek, [20, true]);
+  p.position = 100;
   f.tick();
   assert.equal(f.currentLyric(), '');
   assert.equal(f.activeRow(), undefined);
@@ -557,7 +561,7 @@ test('background, hidden document, hidden player and credits pause playback', as
   f.window.singBridgePause();
   assert.ok(p.pauses > before);
   before = p.pauses;
-  f.element('forward').click();
+  f.element('next-phrase').click();
   assert.equal(p.seek, undefined);
   f.window.singBridgeResume();
   f.document.hidden = true;
@@ -613,11 +617,75 @@ test('provider markup and credit text remain literal and original-only strips Ha
 test('repeat preference changed while loading is applied when the player becomes ready', async () => {
   const f = fixture();
   const pending = f.open();
-  f.element('repeat-song').checked = false;
-  f.element('repeat-song').change();
+  f.element('repeat-song').click();
+  assert.equal(f.element('repeat-song').attributes['aria-pressed'], 'false');
+  assert.equal(f.element('repeat-label').textContent, '곡 반복 켜기');
   f.players[0].options.events.onReady();
   await pending;
   assert.equal(f.players[0].loop, false);
+});
+
+test('phrase buttons seek to the previous and next lyric from the active middle line', async () => {
+  const f = fixture();
+  await f.ready();
+  const p = f.players[0];
+  p.position = 10;
+  f.element('previous-phrase').click();
+  assert.deepEqual(p.seek, [2, true]);
+  p.position = 10;
+  f.element('next-phrase').click();
+  assert.deepEqual(p.seek, [14, true]);
+  assert.equal(p.plays, 2);
+});
+
+test('phrase buttons skip blank markers in the requested direction', async () => {
+  const f = fixture({
+    timeline: [
+      { time: 2, text: 'first' },
+      { time: 5, text: '' },
+      { time: 8, text: 'next' },
+    ],
+  });
+  await f.ready();
+  const p = f.players[0];
+  p.position = 6;
+  f.element('previous-phrase').click();
+  assert.deepEqual(p.seek, [2, true]);
+  p.position = 6;
+  f.element('next-phrase').click();
+  assert.deepEqual(p.seek, [8, true]);
+});
+
+test('phrase buttons clamp to the first and last visible lyrics', async () => {
+  const f = fixture();
+  await f.ready();
+  const p = f.players[0];
+  p.position = 0;
+  f.element('next-phrase').click();
+  assert.deepEqual(p.seek, [2, true]);
+  p.position = 2;
+  f.element('previous-phrase').click();
+  assert.deepEqual(p.seek, [2, true]);
+  p.position = 20;
+  f.element('next-phrase').click();
+  assert.deepEqual(p.seek, [20, true]);
+  p.position = 27;
+  f.element('next-phrase').click();
+  assert.deepEqual(p.seek, [20, true]);
+});
+
+test('phrase buttons apply the timing offset to the reference line and destination', async () => {
+  const f = fixture();
+  await f.ready();
+  const p = f.players[0];
+  f.element('lyrics-offset').value = '2';
+  f.element('lyrics-offset').change();
+  p.position = 9;
+  f.element('next-phrase').click();
+  assert.deepEqual(p.seek, [10, true]);
+  p.position = 10;
+  f.element('previous-phrase').click();
+  assert.deepEqual(p.seek, [4, true]);
 });
 
 test('blocked scripted playback exposes the official play action without discarding lyrics', async () => {
