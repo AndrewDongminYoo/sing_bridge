@@ -33,7 +33,7 @@ class YouTubeEmbedTest {
     }
 
     @Test
-    fun assemblesCatalogWithoutSearchStorageOrPronunciationScripts() {
+    fun assemblesCatalogWithOnlyRetiredStorageCleanupAndShareNotice() {
         val html = youtubeEmbedHtml("io.github.andrewdongminyoo.singbridge")
         assertTrue(html.contains("id=\"catalog-list\""))
         assertTrue(html.contains("id=\"credits-screen\""))
@@ -42,7 +42,12 @@ class YouTubeEmbedTest {
         assertFalse(html.contains("__LYRICS__"))
         assertFalse(html.contains("lrclib.net"))
         assertFalse(html.contains("googleapis.com"))
-        assertFalse(html.contains("localStorage"))
+        assertTrue(html.contains("localStorage.removeItem('singbridge.practice.v1')"))
+        assertTrue(html.contains("localStorage.removeItem('singbridge.pronunciation-target.v1')"))
+        assertFalse(html.contains("localStorage.getItem"))
+        assertFalse(html.contains("localStorage.setItem"))
+        assertFalse(html.contains("localStorage.clear"))
+        assertTrue(html.contains("id=\"old-share-form\""))
         assertFalse(html.contains("singBridgeConfigurePronunciation"))
         assertFalse(html.contains("share-practice"))
     }

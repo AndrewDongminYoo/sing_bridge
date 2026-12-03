@@ -15,9 +15,9 @@ Keep licensed content out of this public repository; decide actual delivery only
 Use only the confirmed original demo for its matching timeline; never substitute another video.
 Release builds must fail while only the sample source exists.
 Subscription access and display counts require follow-up specs before release.
-Do not read, write, or delete legacy saved practices in step 1; remove them only in step 2.
-Keep old pronunciation/server/share implementation files disconnected until their scoped removal.
-Never generate OpenAI keys into the app or send catalog lyrics to the legacy server.
+Clear the retired WebView practice and pronunciation preference keys at the existing app origin without reading them.
+Keep the retired pronunciation server and saved-practice and sharing paths out of the app.
+Never embed OpenAI credentials or send catalog lyrics to any AI service.
 Treat catalog fields as text and preserve request limits, cancellation, and player-session callback checks.
 Keep local AudioPlayer practice and personal audio/LRC imports unchanged.
 The local sample audio is an instrumental timing guide; the catalog demo is original synthesized speech.
@@ -41,7 +41,7 @@ Trunk pre-commit formatting is enabled; stage with `git add` and commit the inde
 ## Checks
 
 - Shared behavior: `./gradlew :shared:jvmTest`
-- Shared YouTube page behavior: `node --test tools/test-youtube.mjs tools/test-release-guard.mjs server/pronunciation.test.mjs` (Node 22 or later).
+- Shared YouTube page behavior: `node --test tools/test-youtube.mjs tools/test-release-guard.mjs` (Node 22 or later).
 - LRCLIB coverage tool: `node --test tools/lyrics-coverage/coverage.test.mjs` (no network).
 - Android: `./gradlew :androidApp:assembleDebug :androidApp:lintDebug`
 - iOS framework: `./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`

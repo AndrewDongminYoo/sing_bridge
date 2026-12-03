@@ -11,7 +11,7 @@ This file adds only what those two do not say.
 
 ```bash
 ./gradlew :shared:jvmTest --tests 'io.github.andrewdongminyoo.singbridge.LrcParserTest'
-node --test --test-name-pattern="accepts supported YouTube links" tools/test-youtube.mjs
+node --test --test-name-pattern="old share messages" tools/test-youtube.mjs
 ```
 
 The offline pronunciation reference tool is its own npm package; CI runs it, but the `AGENTS.md` check list does not.
@@ -49,12 +49,10 @@ The shared `verifyReleaseCatalog` task rejects Release frameworks, and Android h
 The Xcode script separately rejects Release builds and Archives, including Debug-configured Archives, before invoking Gradle.
 See the README for the actual Android and iOS Archive checks.
 
-### Disconnected legacy code
+### Migration of earlier practice data
 
-`YouTubeLibrary.kt`, `YouTubePronunciation.kt`, native pronunciation/share bridge classes, and `server/` remain for step 2 deletion.
-The page does not inject these fragments or register their bridges, and never accesses their old storage.
-Do not disable DOM storage before step 2 can clear the old saved-practice key at the same origin.
-Local imported-song persistence is separate and remains active.
+Keep the WebView's original HTTPS base URL and DOM storage enabled so upgrades can remove the retired keys.
+The shared page attempts the bounded cleanup on each page load so an unavailable store can be retried without blocking practice.
 
 ### Tab hosting
 

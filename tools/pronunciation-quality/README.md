@@ -16,7 +16,7 @@ node tools/pronunciation-quality/evaluate.mjs --check
 
 Installation requires the package registry; tests and evaluation use only the installed local dictionary.
 The lockfile pins the complete dependency graph.
-The engine is isolated from mobile builds and the development server.
+The engine is isolated from mobile builds.
 
 To inspect your own local samples without an expected-result gate:
 
@@ -47,9 +47,9 @@ It can be null or omitted; such cases are unassessable.
 Keep mixed-language phrase boundaries supplied by the model or reviewer; non-Japanese phrases and mixed-script Japanese phrases are not compared.
 The checked-in cases are original phrases with synthetic candidate readings, including deliberate mistakes; they are not measured AI responses.
 
-## Evaluate a captured server response
+## Evaluate an archived response
 
-Place one authorized request and its corresponding validated server result in a local JSON file:
+Place one authorized request and its corresponding result from the retired server in a local JSON file:
 
 ```json
 {
@@ -86,7 +86,7 @@ Do not include API credentials, HTTP headers, or an outer usage wrapper.
 node tools/pronunciation-quality/evaluate.mjs /absolute/path/to/capture.json --response
 ```
 
-The tool reuses the server validators, requiring exact line IDs, original source reconstruction, supported fields, and valid review handling.
+The offline validators retain the former server's requirements for exact line IDs, original source reconstruction, supported fields, and valid review handling.
 It retains the server bounds of 12 lines, 40 segments per line, and 3,000 total source characters, plus the CLI's 1 MiB input limit.
 Unlike the synthetic fixture mode, it accepts up to 480 segments and does not accept `--check`.
 Exit 0 means a report was produced, not that the model passed a quality gate.
@@ -101,32 +101,17 @@ No API requests are made, and no app storage is modified.
 
 ## Measure the reviewer edit rate
 
-`edit-rate.mjs` reads the app's saved library and counts, per saved song and target language, how many generated pronunciation lines a reviewer edited.
+`edit-rate.mjs` reads a previously exported library and counts, per saved song and target language, how many generated pronunciation lines a reviewer edited.
 It supports the pronunciation-accuracy target in Gate A of the [competitive brief](../../docs/notes/2026-09-29-competitive-brief.md).
 
-Protocol for a measurement:
+Run the report on an archived export, naming each reviewed layer as `<lyricId>:<target>`, or `<videoId>:<lyricId>:<target>` when the same lyrics are saved for more than one video:
 
-1. On the iOS Debug simulator, generate pronunciation for a song, have a fluent reviewer read every line and correct it with **음차 수정**, then use the practice save button (**이 연습 저장** or **변경 내용 저장**) and note the LRCLIB ID and target of each reviewed song.
-2. Stop the app so WebKit is not writing, take a consistent read-only snapshot of its storage into a fresh directory, and confirm the extraction wrote a file:
-
-   ```sh
-   rm -rf build/edit-rate && mkdir -p build/edit-rate
-   xcrun simctl terminate booted io.github.andrewdongminyoo.singbridge || true
-   container=$(xcrun simctl get_app_container booted io.github.andrewdongminyoo.singbridge data)
-   store=$(find "$container/Library/WebKit" -name localstorage.sqlite3 | head -1)
-   sqlite3 -readonly "$store" ".backup build/edit-rate/localstorage.sqlite3"
-   sqlite3 build/edit-rate/localstorage.sqlite3 "select writefile('build/edit-rate/library.bin', value) from ItemTable where key='singbridge.practice.v1';"
-   test -s build/edit-rate/library.bin
-   ```
-
-3. Run the report, naming each reviewed layer as `<lyricId>:<target>`, or `<videoId>:<lyricId>:<target>` when the same lyrics are saved for more than one video:
-
-   ```sh
-   node tools/pronunciation-quality/edit-rate.mjs build/edit-rate/library.bin --reviewed 35923881:ko
-   ```
+```sh
+node tools/pronunciation-quality/edit-rate.mjs build/edit-rate/library.bin --reviewed 35923881:ko
+```
 
 The input can be UTF-8 or the UTF-16LE value WebKit stores, up to 4 MiB.
-The tool validates the fields the report reads: the version-1 envelope; each entry's video ID, LRCLIB ID, and title type; each layer's target and source lines; generated lines, with the server's `validateResult` as the app uses; and edits, with the app's edit limits.
+The tool validates the fields the report reads: the version-1 envelope, each entry's video ID, LRCLIB ID and title type, each layer's target and source lines, generated lines under the archived result contract, and edits under the former app limits.
 It does not validate fields that do not affect the counts, such as the timing offset, the preferred target, or the app's 20-entry limit, so it is not a full check of what the app would load.
 Invalid input, or a `--reviewed` key that matches no layer or more than one, exits 2 without echoing input.
 `layers` lists every saved layer with video ID, LRCLIB ID, saved title, target, lines with text, generated and missing lines, whether generation completed, edited and unedited lines, lines with a review flag, phrases saved without pronunciation, and the unedited ratio.

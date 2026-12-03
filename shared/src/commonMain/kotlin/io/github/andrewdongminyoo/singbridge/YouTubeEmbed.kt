@@ -156,6 +156,8 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         #catalog-status { margin: 0; color: var(--color-secondary); }
         #catalog-status:not(:empty) { margin-block-end: var(--space-12); }
         #catalog-count:empty { display: none; }
+        #old-share summary { min-block-size: var(--touch-target); padding-block: var(--space-12); color: var(--color-primary); font-weight: 700; cursor: pointer; }
+        #old-share-status:empty { display: none; }
         #catalog-list, #credits-list { display: grid; gap: var(--space-12); }
         .catalog-card, .credits-card {
           padding: var(--space-16); border: 1px solid var(--color-border); border-radius: var(--radius-card);
@@ -224,6 +226,15 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         <button id="catalog-credits" class="text-action" type="button">
         <span class="catalog-icon icon-info" aria-hidden="true"></span>저작권 안내
         </button>
+        <details id="old-share">
+        <summary>이전 공유 코드</summary>
+        <form id="old-share-form">
+        <label for="old-share-code">받은 공유 메시지</label>
+        <input id="old-share-code" type="text" maxlength="2048" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button type="submit">확인</button>
+        <p id="old-share-status" role="status"></p>
+        </form>
+        </details>
         </section>
         </section>
         <section id="practice-screen" aria-labelledby="practice-heading" hidden>
@@ -453,6 +464,26 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         document.getElementById('catalog-credits').addEventListener('click', function() { showCredits(this); });
         document.getElementById('practice-credits').addEventListener('click', function() { showCredits(this); });
         document.getElementById('credits-back').addEventListener('click', closeCredits);
+        try {
+          // Keep the original app origin and clear only data owned by the retired practice flow.
+          localStorage.removeItem('singbridge.practice.v1');
+          localStorage.removeItem('singbridge.pronunciation-target.v1');
+        } catch (_) {
+          // Storage can be unavailable. Leave the catalog usable and retry on the next page load.
+        }
+        const oldShareCode = document.getElementById('old-share-code');
+        const oldShareStatus = document.getElementById('old-share-status');
+        document.getElementById('old-share-form').addEventListener('submit', function(event) {
+          event.preventDefault();
+          const message = oldShareCode.value;
+          const code = message.length <= 2048 && /singbridge:1:[A-Za-z0-9_-]{11}:([1-9][0-9]*):(-?(?:0|[1-9][0-9]*))(?![0-9.:])/.exec(message);
+          if (code && Number.isSafeInteger(Number(code[1])) && Math.abs(Number(code[2])) <= 600000) {
+            oldShareCode.value = '';
+            oldShareStatus.textContent = '연습 공유 기능이 종료됐어요.';
+          } else {
+            oldShareStatus.textContent = '공유 코드를 읽지 못했어요. 받은 메시지를 그대로 붙여 넣어 주세요.';
+          }
+        });
         const catalogList = document.getElementById('catalog-list');
         for (const song of catalogSongs) {
           const button = document.createElement('button'); button.type = 'button'; button.className = 'catalog-card';

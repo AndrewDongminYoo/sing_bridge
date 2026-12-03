@@ -28,7 +28,7 @@ The local practice and audio/LRC import flow remain unchanged.
 
 The app opens on **노래 찾기**.
 The **파일 연습** and **내 노래** tabs retain local practice and audio/LRC importing.
-The catalog follows [licensed song catalog](docs/specs/2026-12-01-licensed-catalog.md); this increment implements only its sample foundation.
+The catalog follows the [licensed song catalog spec](docs/specs/2026-12-01-licensed-catalog.md) and uses the original sample source.
 There is no YouTube search, arbitrary video link entry, LRCLIB search, pronunciation generation, save, or share action on the catalog page.
 
 Catalog metadata and lyrics are separate in `YouTubeCatalog.kt`.
@@ -48,9 +48,8 @@ Switching native tabs or backgrounding pauses playback; returning does not autop
 Song credits appear next to the lyrics, with a full credits view reachable from practice and the discovery information area.
 Opening credits pauses playback and returning preserves the current session offset without autoplay.
 
-The catalog page never reads, writes, or deletes earlier saved practices.
-Legacy persistence and pronunciation implementations remain disconnected until delivery step 2 removes them and migrates the old storage at the existing app origin.
-Old share-code termination behavior also belongs to that step.
+When the catalog page loads, it removes the former saved practices and pronunciation-language preference from the existing WebView origin.
+Under **노래 찾기 → 이전 공유 코드**, entering a former sharing message shows that sharing has ended without opening the video or requesting lyrics.
 Personal audio/LRC imports use separate native storage and are unaffected.
 
 ### Original local demo
@@ -197,7 +196,6 @@ Media3 supplies Android playback and audio-focus handling.
 Coroutines poll actual playback position for lyric highlighting.
 AVPlayer is supplied by iOS.
 Local playback and sample catalog practice add no third-party playback wrapper, networking client, database, or backend.
-The disconnected pronunciation prototype retains the development server described below until step 2.
 
 When changing dependencies, resolve the tested configurations and regenerate their lockfiles:
 
@@ -287,17 +285,6 @@ Trunk configuration lives in `.trunk/`.
 
 See `docs/notes/2026-09-27-verification.md` for checks actually performed and remaining limits.
 See [YouTube player verification](docs/notes/2026-09-27-youtube-player-verification.md) for the embedded-player checks and runtime limits.
-
-## Disconnected pronunciation prototype
-
-`server/` and the native pronunciation/share bridge implementation files remain for removal in catalog delivery step 2.
-The current catalog page does not register or call them.
-Never put an OpenAI API key in the app or send catalog lyrics through the old prototype.
-Standalone server and evaluation tests remain until their implementation is removed.
-
-```bash
-node --test tools/test-youtube.mjs tools/test-release-guard.mjs server/pronunciation.test.mjs
-```
 
 ## License
 
