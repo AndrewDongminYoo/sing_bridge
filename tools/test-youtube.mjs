@@ -13,6 +13,7 @@ function fragment(name) {
 }
 function fixture({
   playable = true,
+  samplePreview = true,
   timeline,
   storage = new Map(),
   storageUnavailable = false,
@@ -22,6 +23,7 @@ function fixture({
       '__APP_ORIGIN__',
       'https://io.github.andrewdongminyoo.singbridge',
     )
+    .replace('__SAMPLE_PREVIEW__', String(samplePreview))
     .replace('__LYRICS__', () => fragment('YouTubeLyrics'))
     .replace('__CATALOG__', () => catalogFragment(timeline));
   const storageCalls = [];
@@ -121,6 +123,9 @@ function fixture({
       return { matches: this.reducedMotion || false };
     },
   };
+  const lyricAccessChecks = [];
+  window.singBridgeRequestLyricAccess = (sessionId) =>
+    lyricAccessChecks.push(sessionId);
   const requests = [];
   let now = 1700000000000;
   let intersection;
@@ -226,12 +231,16 @@ function fixture({
     document,
     element,
     intervals,
+    lyricAccessChecks,
     players,
     requests,
     run,
     storageCalls,
     timeouts,
     window,
+    setLyricAccess(state, sessionId = lyricAccessChecks.at(-1)) {
+      return window.singBridgeSetLyricAccess(sessionId, state);
+    },
     advance(ms) {
       now += ms;
     },
@@ -401,6 +410,83 @@ test('both modes use original timestamps and official controls without autoplay'
   row.click({ detail: 0 });
   assert.deepEqual(f.players[1].seek, [8, true]);
   assert.equal(f.players[1].plays, 1);
+});
+
+test('protected lyrics wait for active access while the video and credits are available', async () => {
+  const f = fixture({ samplePreview: false });
+  const loads = [];
+  f.context.loadLyrics = async (id) => {
+    loads.push(id);
+    return payload(id);
+  };
+  f.run('catalogLyricSource.load = loadLyrics');
+  await f.ready();
+  assert.deepEqual(loads, []);
+  assert.equal(f.players.length, 1);
+  assert.equal(
+    f.element('song-credits').textContent,
+    f.run('catalogSongs[0].credits'),
+  );
+  await f.setLyricAccess('inactive');
+  assert.match(f.element('lyrics-placeholder').textContent, /구독/);
+  assert.deepEqual(loads, []);
+  await f.setLyricAccess('active');
+  assert.deepEqual(loads, ['sample-original']);
+  assert.equal(
+    f.element('lyrics-timing').children[0].textContent,
+    'fixture line',
+  );
+  assert.equal(f.players.length, 1);
+});
+
+test('each protected song requires its own access check and ignores the previous song response', async () => {
+  const f = fixture({ samplePreview: false });
+  await f.ready();
+  const first = f.lyricAccessChecks[0];
+  await f.setLyricAccess('active', first);
+  await f.ready('sample-hangul');
+  assert.equal(f.lyricAccessChecks.length, 2);
+  assert.notEqual(f.lyricAccessChecks[1], first);
+  await f.setLyricAccess('active', first);
+  assert.equal(f.element('lyrics-timing').children.length, 0);
+  await f.setLyricAccess('active');
+  assert.match(f.element('lyrics-timing').children[0].textContent, /아사노/);
+});
+
+test('losing access aborts the pending lyric request even when a later grant starts another', async () => {
+  const f = fixture({ samplePreview: false });
+  await f.ready();
+  const firstResponse = deferred();
+  const loads = [];
+  f.context.loadLyrics = (id, signal) => {
+    loads.push(signal);
+    return loads.length === 1
+      ? firstResponse.promise
+      : Promise.resolve(payload(id, 'new'));
+  };
+  f.run('catalogLyricSource.load = loadLyrics');
+  const abandoned = f.setLyricAccess('active');
+  await f.setLyricAccess('inactive');
+  assert.equal(loads[0].aborted, true);
+  await f.setLyricAccess('active');
+  firstResponse.resolve(payload('sample-original', 'obsolete'));
+  await abandoned;
+  assert.equal(loads.length, 2);
+  assert.equal(f.element('lyrics-timing').children[0].textContent, 'new');
+});
+
+test('losing access discards rendered and buffered lyrics without replacing the video', async () => {
+  const f = fixture({ samplePreview: false });
+  await f.ready();
+  await f.setLyricAccess('active');
+  const player = f.players[0];
+  assert.ok(f.element('lyrics-timing').children.length > 0);
+  await f.setLyricAccess('inactive');
+  assert.equal(f.element('lyrics-timing').children.length, 0);
+  assert.equal(f.run('currentSession.payload'), null);
+  assert.equal(f.element('next-phrase').disabled, true);
+  assert.deepEqual(f.players, [player]);
+  assert.equal(player.destroyed, false);
 });
 
 test('late A player errors, readiness, states and timeouts cannot stop B', async () => {

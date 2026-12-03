@@ -126,14 +126,14 @@ internal fun youtubeLyricsHtml(): String = """
       lyricsStatus.textContent = message;
       document.getElementById('lyrics-placeholder').textContent = message;
     }
-    function resetLyrics() {
+    function resetLyrics(message = '가사를 불러오고 있어요…') {
       lyricsSync.open = false;
       if (lyricsPanel.open) lyricsPanel.close();
       lyricWindow.scrollTop = 0;
       lyricLines = []; lyricAdjustment = 0; lyricsHidden = false;
       lyricsOffset.value = '0'; lyricsOffset.disabled = true;
       updateLyricsToggle();
-      setLyricStatus('가사를 불러오고 있어요…');
+      setLyricStatus(message);
       renderTimedLyrics(); refreshLyrics();
     }
     function applyCatalogLyrics(song, payload) {
