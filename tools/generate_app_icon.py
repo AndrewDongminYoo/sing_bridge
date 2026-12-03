@@ -15,9 +15,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ANDROID_RES = ROOT / "androidApp/src/main/res"
 IOS_ICON_SET = ROOT / "iosApp/SingBridge/Assets.xcassets/AppIcon.appiconset"
 
-PINE = "#235E52"
-PAPER = "#FAF7F0"
-GOLD = "#EEC779"
+PINE = "#245E52"
+PAPER = "#FAF7EF"
+GOLD = "#E8BE62"
 
 # Geometry on a 256-unit canvas, centred on (128, 128).
 BEAM_TOP, BEAM_CORNER = 46, 12

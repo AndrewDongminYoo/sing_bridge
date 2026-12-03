@@ -98,3 +98,8 @@ Issues for the AI pronunciation path (#21, #50, #51, #52, #53) become obsolete w
 - No request to `lrclib.net`, the YouTube Data API, or the pronunciation server is made, and no lyric text appears in `localStorage` after playing a song.
 - The practice screen shows the playing song's credit text, and the credits screen shows each catalog song's credit text.
 - `./gradlew :shared:jvmTest`, `node --test tools/test-youtube.mjs`, the Android debug build and lint, and the iOS simulator build pass.
+
+## Correction (2026-12-03)
+
+The personal-file practice tab is now named **파일 연습** (previously **연습**), with no change to its scope or behavior.
+Catalog practice now moves to the previous or next phrase instead of seeking backward or forward by five seconds (PR #130).
