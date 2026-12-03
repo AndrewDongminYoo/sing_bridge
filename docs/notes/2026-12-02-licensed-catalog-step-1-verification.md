@@ -197,3 +197,30 @@ The following acceptance remains unverified:
 - Production catalog delivery, licensed content, subscription, display counts, and step-2 migration or deletion.
 
 At the end of local verification, no commit, push, PR, agent upload, or distribution had been performed.
+
+### Follow-up on 2026-12-03
+
+On `main` at `4d320c8`, all 69 tests passed with `node --test tools/test-youtube.mjs tools/test-release-guard.mjs server/pronunciation.test.mjs`.
+XcodeGen and the unsigned iOS Debug simulator host build in the README also passed locally with Xcode 26.6.
+The [CI run for `4d320c8`](https://github.com/AndrewDongminYoo/sing_bridge/actions/runs/47032732963) passed the iOS simulator host build, both iOS Archive rejection checks, and the JVM, Android build, and lint step.
+The Android job was still running its emulator smoke test when checked.
+
+The one-minute load rose from 7.22 before starting the dedicated iOS 26.5 simulator to 30.00 on a 10-core Mac during startup.
+After the load returned to 8.89, a second boot raised it to 21.80 and reduced free swap to about 399 MiB.
+A later retry on the currently registered iPhone 17 Pro simulator finished booting in 13 seconds, but the load reached 65.90 before the app was installed.
+All three attempts ended with a simulator shutdown before installation of the new build.
+The successful run below covers both behaviors.
+
+### Completed iOS live verification
+
+On a fourth boot, the iPhone 17 Pro simulator running iOS 26.5 stayed on while startup activity settled.
+The one-minute load peaked at 130.27 in the sampled readings, fell to 50.45 two minutes after boot completed, and reached 12.19 during the run.
+The previously built `4d320c8` Debug app was installed and opened through the catalog without a launch argument.
+
+- The Hangul entry showed both scripts and the official YouTube player started from the first lyric tap. With repeat enabled, the player reached `0:28 / 0:28` and resumed playback at `0:03 / 0:28` without another tap.
+- While the third phrase was playing, the Home button sent the app to the background. Returning after at least four seconds preserved the process and showed the same phrase without its playing highlight. The official controls showed a paused `0:19` in two captures taken at least three seconds apart.
+- Next and previous phrase moved playback to `0:20` and `0:14`. Hiding lyrics left the video playing, and showing lyrics restored the lyric rows.
+- The original-only entry played with Japanese lines alone. Both practice entries showed the current credit text, and the catalog credits screen showed both entries.
+
+The local captures are under `build/verification/2026-12-03-ios-catalog-4d320c8/`.
+The simulator was shut down after verification and retains the Debug build.
