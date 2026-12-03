@@ -652,7 +652,11 @@ private fun LyricCard(
                 modifier = Modifier.clearAndSetSemantics {
                     if (!hidden) text = AnnotatedString(meta)
                 },
-                color = if (playing) SingBridgeColors.background else SingBridgeColors.secondary,
+                color = when {
+                    playing -> SingBridgeColors.background
+                    isSelected -> SingBridgeColors.text
+                    else -> SingBridgeColors.secondary
+                },
                 style = MaterialTheme.typography.bodySmall,
             )
             if (!hidden) {

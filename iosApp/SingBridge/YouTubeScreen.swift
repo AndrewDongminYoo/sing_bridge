@@ -9,7 +9,7 @@ struct YouTubeScreen: View {
     var body: some View {
         // The page stays inside the safe area; its paper color fills the strip behind the status bar.
         YouTubeWebView(active: active && scenePhase == .active)
-            .background(Color(red: 250 / 255, green: 247 / 255, blue: 240 / 255).ignoresSafeArea())
+            .background(Color(.sRGB, red: 0xFA / 255.0, green: 0xF7 / 255.0, blue: 0xEF / 255.0).ignoresSafeArea())
     }
 }
 
@@ -23,6 +23,19 @@ private struct YouTubeWebView: UIViewRepresentable {
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = .all
         configuration.allowsPictureInPictureMediaPlayback = false
+        #if DEBUG
+        if let song = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["SingBridgeCatalogSong"] as? String,
+           ["sample-original", "sample-hangul"].contains(song) {
+            let source = """
+                if (typeof openCatalogSong === 'function') {
+                  const open = () => openCatalogSong('\(song)');
+                  const ready = window.onYouTubeIframeAPIReady;
+                  if (apiReady) open(); else window.onYouTubeIframeAPIReady = () => { ready(); open(); };
+                }
+                """
+            configuration.userContentController.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
+        #endif
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         let appId = Bundle.main.bundleIdentifier!

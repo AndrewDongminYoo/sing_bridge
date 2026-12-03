@@ -73,7 +73,7 @@ private final class PracticeTabController: UITabBarController, UITabBarControlle
             if viewControllers?.indices.contains(tab) == true { selectedIndex = tab }
         }
         #endif
-        tabBar.tintColor = UIColor(red: 0.14, green: 0.37, blue: 0.32, alpha: 1)
+        tabBar.tintColor = UIColor(red: 0x24 / 255.0, green: 0x5E / 255.0, blue: 0x52 / 255.0, alpha: 1)
         importer.onImported = { [weak self] in self?.selectPractice() }
         updateVisibility()
     }
