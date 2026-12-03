@@ -95,9 +95,9 @@ private fun RecentSongCard(title: String, enabled: Boolean, onPractice: () -> Un
             Modifier.padding(SingBridgeDimensions.cardPadding),
             verticalArrangement = Arrangement.spacedBy(SingBridgeDimensions.space8),
         ) {
-            ImportCaption("최근 파일 · 바로 이어서")
+            Text("최근 파일 · 바로 이어서", style = MaterialTheme.typography.bodySmall)
             Text(title, style = SingBridgeTypography.contentTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            ImportCaption("오디오 + LRC · 이 기기에 저장됨")
+            Text("오디오 + LRC · 이 기기에 저장됨", style = MaterialTheme.typography.bodySmall)
             TextButton(
                 onClick = onPractice,
                 enabled = enabled,
