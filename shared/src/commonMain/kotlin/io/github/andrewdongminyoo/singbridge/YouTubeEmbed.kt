@@ -1,8 +1,8 @@
 package io.github.andrewdongminyoo.singbridge
 
-fun youtubeEmbedHtml(appId: String): String = buildYoutubeEmbedHtml(appId)
+fun youtubeEmbedHtml(appId: String): String = buildYoutubeEmbedHtml(appId, youtubeCatalogHtml(), samplePreview = true)
 
-internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeCatalogHtml()): String {
+internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePreview: Boolean = false): String {
     require(Regex("[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+").matches(appId))
     return """
         <!doctype html>
@@ -280,19 +280,26 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         const creditsScreen = document.getElementById('credits-screen');
         let player = null, ready = false, apiReady = false, foreground = true, visible = false;
         let currentSession = null, creditsOrigin = null, apiFailed = false, repeatEnabled = true;
+        const samplePreview = __SAMPLE_PREVIEW__;
+        let nextSessionId = 0;
         function playerStatus(message, prominent = false) {
           status.textContent = message;
           status.className = prominent ? 'player-alert' : 'visually-hidden';
         }
         function pause() { if (player && typeof player.pauseVideo === 'function') player.pauseVideo(); }
         function canPlay() { return foreground && !document.hidden && !practiceScreen.hidden && !lyricsPanel.open && visible; }
-        function isCurrent(session) { return currentSession === session && !session.failed; }
+        function isCurrent(session) { return session && currentSession === session && !session.failed; }
+        function discardSessionLyrics(session) {
+          session.lyricRequest?.abort();
+          clearTimeout(session.lyricTimer);
+          session.lyricRequest = null; session.payload = null; session.lyricsLoaded = false;
+        }
         function stopSession() {
           const previous = currentSession;
           currentSession = null; ready = false;
           if (previous) {
-            previous.controller.abort();
-            clearTimeout(previous.lyricTimer); clearTimeout(previous.playerTimer);
+            discardSessionLyrics(previous);
+            clearTimeout(previous.playerTimer);
           }
           pause();
           if (player) player.destroy();
@@ -334,8 +341,8 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         };
         function failPlayer(session, message) {
           if (!isCurrent(session)) return;
-          session.failed = true; session.controller.abort();
-          clearTimeout(session.playerTimer); clearTimeout(session.lyricTimer);
+          session.failed = true; discardSessionLyrics(session);
+          clearTimeout(session.playerTimer);
           ready = false; pause();
           if (player) player.destroy();
           player = null; resetLyrics();
@@ -354,9 +361,28 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           return false;
         }
         function applySessionLyrics(session) {
-          if (!isCurrent(session) || !ready || !session.lyricsLoaded || session.controller.signal.aborted) return;
+          if (!isCurrent(session) || !ready || session.lyricAccess !== 'active' || !session.lyricsLoaded) return;
           applyCatalogLyrics(session.song, session.payload);
         }
+        function updateSessionLyricAccess(session) {
+          if (session.lyricAccess === 'active') {
+            if (!session.lyricRequest) return loadSessionLyrics(session);
+            return;
+          }
+          discardSessionLyrics(session);
+          const messages = {
+            checking: '구독 상태를 확인하고 있어요…',
+            inactive: '가사를 보려면 월간 구독이 필요해요.',
+            unavailable: '구독 상태를 확인하지 못했어요.'
+          };
+          resetLyrics(messages[session.lyricAccess]);
+        }
+        window.singBridgeSetLyricAccess = function(sessionId, state) {
+          const session = currentSession;
+          if (samplePreview || !isCurrent(session) || session.id !== sessionId) return;
+          session.lyricAccess = ['active', 'inactive', 'checking'].includes(state) ? state : 'unavailable';
+          return updateSessionLyricAccess(session);
+        };
         async function openCatalogSong(songId) {
           const song = catalogSongs.find(item => item.id === songId);
           if (!song) { catalogStatus.textContent = '목록에서 연습할 곡을 골라 주세요.'; return; }
@@ -368,7 +394,10 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
             return;
           }
           stopSession();
-          const session = { song, controller: new AbortController(), failed: false, lyricsLoaded: false, payload: null };
+          const session = {
+            id: ++nextSessionId, song, lyricAccess: samplePreview ? 'active' : 'checking',
+            lyricRequest: null, failed: false, lyricsLoaded: false, payload: null
+          };
           currentSession = session;
           discoveryScreen.hidden = true; creditsScreen.hidden = true; practiceScreen.hidden = false;
           songResult.textContent = song.title;
@@ -410,17 +439,26 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
               }
             }
           });
+          const lyrics = updateSessionLyricAccess(session);
+          if (!samplePreview) window.singBridgeRequestLyricAccess?.(session.id);
+          return lyrics;
+        }
+        async function loadSessionLyrics(session) {
+          const { song } = session;
+          const request = new AbortController();
+          session.lyricRequest = request;
+          setLyricStatus('가사를 불러오고 있어요…');
           session.lyricTimer = setTimeout(function() {
-            if (!isCurrent(session) || session.lyricsLoaded) return;
-            session.controller.abort(); setLyricStatus('가사를 불러오지 못했어요. 곡 목록에서 다시 선택해 주세요.');
+            if (!isCurrent(session) || request.signal.aborted || session.lyricsLoaded) return;
+            request.abort(); setLyricStatus('가사를 불러오지 못했어요. 곡 목록에서 다시 선택해 주세요.');
           }, 15000);
           try {
-            const payload = await catalogLyricSource.load(song.id, session.controller.signal);
-            if (!isCurrent(session) || session.controller.signal.aborted) return;
+            const payload = await catalogLyricSource.load(song.id, request.signal);
+            if (!isCurrent(session) || request.signal.aborted) return;
             session.payload = validateCatalogLyrics(song, payload); session.lyricsLoaded = true;
             clearTimeout(session.lyricTimer); applySessionLyrics(session);
           } catch (_) {
-            if (!isCurrent(session) || session.controller.signal.aborted) return;
+            if (!isCurrent(session) || request.signal.aborted) return;
             clearTimeout(session.lyricTimer); setLyricStatus('가사를 불러오지 못했어요. 곡 목록에서 다시 선택해 주세요.');
           }
         }
@@ -514,6 +552,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         <script src="https://www.youtube.com/iframe_api" onerror="window.singBridgeYouTubeApiFailed()"></script>
         </body></html>
     """.trimIndent().replace("__APP_ORIGIN__", "https://$appId")
+        .replace("__SAMPLE_PREVIEW__", samplePreview.toString())
         .replace("__LYRICS__", youtubeLyricsHtml())
         .replace("__CATALOG__", catalogHtml)
 }
