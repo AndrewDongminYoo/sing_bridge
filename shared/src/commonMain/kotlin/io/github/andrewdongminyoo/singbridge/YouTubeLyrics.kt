@@ -2,10 +2,10 @@ package io.github.andrewdongminyoo.singbridge
 
 internal fun youtubeLyricsHtml(): String = """
     <section id="lyric-workspace" aria-label="가사 연습">
-    <div id="lyric-window" tabindex="0" aria-label="가사">
     <section id="song-info" class="song-info" aria-label="곡 정보 · 저작권">
     <p id="song-credits" class="caption"></p>
     </section>
+    <div id="lyric-window" tabindex="0" aria-label="가사">
     <p id="lyrics-placeholder">가사를 불러오고 있어요…</p>
     <div id="lyrics-timing" role="group" aria-label="시간에 맞춘 가사" hidden></div>
     <p id="lyrics-plain" class="lyric-plain"></p>
@@ -44,8 +44,8 @@ internal fun youtubeLyricsHtml(): String = """
     <button id="next-phrase" class="practice-action" type="button" disabled>
     <span class="catalog-icon icon-skip-next" aria-hidden="true"></span>다음 구절
     </button>
-    <button id="toggle-lyrics" class="practice-action" type="button" aria-pressed="false">가사 숨기기</button>
-    <button id="repeat-song" class="practice-action" type="button" aria-pressed="true">
+    <button id="toggle-lyrics" class="practice-action" type="button">가사 숨기기</button>
+    <button id="repeat-song" class="practice-action" type="button">
     <span class="catalog-icon icon-repeat" aria-hidden="true"></span><span id="repeat-label">곡 반복 끄기</span>
     </button>
     </footer>
@@ -64,6 +64,7 @@ internal fun youtubeLyricsHtml(): String = """
     </section>
     <script>
     const lyricsPanel = document.getElementById('lyrics-panel');
+    const lyricsSync = document.getElementById('lyrics-sync');
     function openLyricsPanel() {
       pause();
       lyricsPanel.showModal();
@@ -84,6 +85,11 @@ internal fun youtubeLyricsHtml(): String = """
     let lyricPresentation = [];
     let manualUntil = 0, lyricPointerDown = false;
     let lyricGesture = null;
+    lyricsSync.addEventListener('toggle', () => {
+      followDirty = true;
+      if (lyricsSync.open) lyricWindow.scrollTo({ top: lyricWindow.scrollTop, behavior: 'instant' });
+      else { manualUntil = 0; refreshLyrics(); }
+    });
     function suspendLyricFollow() { manualUntil = Date.now() + 4000; followDirty = true; }
     lyricWindow.addEventListener('wheel', suspendLyricFollow, { passive: true });
     lyricWindow.addEventListener('pointerdown', function(event = {}) {
@@ -121,7 +127,7 @@ internal fun youtubeLyricsHtml(): String = """
       document.getElementById('lyrics-placeholder').textContent = message;
     }
     function resetLyrics() {
-      document.getElementById('lyrics-sync').open = false;
+      lyricsSync.open = false;
       if (lyricsPanel.open) lyricsPanel.close();
       lyricWindow.scrollTop = 0;
       lyricLines = []; lyricAdjustment = 0; lyricsHidden = false;
@@ -140,7 +146,7 @@ internal fun youtubeLyricsHtml(): String = """
     const lyricsToggle = document.getElementById('toggle-lyrics');
     function updateLyricsToggle() {
       lyricsToggle.textContent = lyricsHidden ? '가사 보기' : '가사 숨기기';
-      lyricsToggle.setAttribute('aria-pressed', String(lyricsHidden));
+      lyricsToggle.className = lyricsHidden ? 'practice-action lyrics-hidden' : 'practice-action';
     }
     lyricsToggle.addEventListener('click', function() {
       lyricsHidden = !lyricsHidden;
@@ -188,19 +194,28 @@ internal fun youtubeLyricsHtml(): String = """
       return low - 1;
     }
 
+    function reachablePhrases(duration) {
+      if (!Number.isFinite(duration) || duration <= 0) return [];
+      return phraseIndices.filter(index => {
+        const start = lyricLines[index].time + lyricAdjustment;
+        return start >= 0 && start < duration;
+      });
+    }
+
     function movePhrase(direction) {
-      if (!ready || !player || !phraseIndices.length) return;
+      if (!ready || !player) return;
       const position = player.getCurrentTime(), duration = player.getDuration();
-      if (!Number.isFinite(position) || !Number.isFinite(duration) || duration <= 0) return;
+      const candidates = reachablePhrases(duration);
+      if (!Number.isFinite(position) || !candidates.length) return;
       const lyricTime = position - lyricAdjustment;
-      const active = position < duration ? phraseIndices.indexOf(lyricIndexAt(lyricTime)) : -1;
+      const active = position < duration ? candidates.indexOf(lyricIndexAt(lyricTime)) : -1;
       let destination;
       if (active >= 0) {
-        destination = phraseIndices[Math.max(0, Math.min(phraseIndices.length - 1, active + direction))];
+        destination = candidates[Math.max(0, Math.min(candidates.length - 1, active + direction))];
       } else if (direction < 0) {
-        destination = phraseIndices.findLast(i => lyricLines[i].time < lyricTime) ?? phraseIndices[0];
+        destination = candidates.findLast(i => lyricLines[i].time < lyricTime) ?? candidates[0];
       } else {
-        destination = phraseIndices.find(i => lyricLines[i].time > lyricTime) ?? phraseIndices[phraseIndices.length - 1];
+        destination = candidates.find(i => lyricLines[i].time > lyricTime) ?? candidates[candidates.length - 1];
       }
       seekToPhrase(destination);
     }
@@ -257,7 +272,8 @@ internal fun youtubeLyricsHtml(): String = """
         activeLyricIndex = index; followDirty = true;
       }
       if (!followDirty || !lyricRows.length || lyricPointerDown || Date.now() < manualUntil ||
-          !ready || lyricsHidden || practiceScreen.hidden || lyricsPanel.open || !foreground || document.hidden || lyricWindow.clientHeight <= 0) return;
+          !ready || lyricsHidden || practiceScreen.hidden || lyricsPanel.open || lyricsSync.open ||
+          !foreground || document.hidden || lyricWindow.clientHeight <= 0) return;
       const height = lyricWindow.clientHeight;
       const inset = height / 2 + 'px';
       if (lyricWindow.style.paddingBlockEnd !== inset) lyricWindow.style.paddingBlockEnd = inset;
@@ -270,7 +286,8 @@ internal fun youtubeLyricsHtml(): String = """
 
     function refreshLyrics() {
       updateOffsetControls();
-      previousPhrase.disabled = nextPhrase.disabled = !ready || !phraseIndices.length;
+      const duration = ready && player ? player.getDuration() : NaN;
+      previousPhrase.disabled = nextPhrase.disabled = !reachablePhrases(duration).length;
       const placeholder = document.getElementById('lyrics-placeholder');
       placeholder.hidden = lyricLines.length > 0 && !lyricsHidden;
       placeholder.textContent = lyricsHidden ? '가사를 숨겼어요.' : lyricsStatus.textContent;
@@ -278,7 +295,7 @@ internal fun youtubeLyricsHtml(): String = """
       lyricList.hidden = lyricsHidden || !lyricLines.length;
       let index = -1;
       if (ready && player && lyricLines.length) {
-        const position = player.getCurrentTime(), duration = player.getDuration();
+        const position = player.getCurrentTime();
         if (Number.isFinite(position) && Number.isFinite(duration) && duration > 0 && position < duration) {
           index = lyricIndexAt(position - lyricAdjustment);
         }

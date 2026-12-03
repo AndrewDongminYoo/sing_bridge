@@ -75,7 +75,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         #song-artist { margin: 0; }
         #viewport { min-width: 200px; min-height: 200px; border-radius: var(--radius-card); background: var(--color-video); }
         #player, iframe { display: block; width: 100%; height: 100%; border: 0; }
-        #lyric-workspace { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(6rem, 1fr) auto; gap: var(--space-8); }
+        #lyric-workspace { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(6rem, 1fr) auto; gap: var(--space-8); }
         #lyric-window { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; text-align: left; }
         #lyrics-timing { display: grid; gap: var(--space-12); }
         .lyric-row { white-space: pre-wrap; margin: 0; overflow-wrap: anywhere; font: 700 var(--type-lyric-jp) system-ui; }
@@ -90,7 +90,9 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         }
         button.lyric-row:focus-visible { outline-offset: -4px; }
         button.lyric-row.is-selected { background: var(--color-subtle); border-color: var(--color-accent); }
+        button.lyric-row.is-selected::before { color: var(--color-text); }
         button.lyric-row.is-playing { background: var(--color-primary); color: var(--color-surface); border-color: var(--color-primary); }
+        button.lyric-row.is-playing:focus-visible { outline-color: var(--color-surface); }
         button.lyric-row.is-playing::before { color: var(--color-surface); }
         button.lyric-row.is-playing.is-repeating { border: 2px solid var(--color-accent); padding: calc(var(--space-16) - 1px); }
         button.lyric-row:not(:disabled):active { box-shadow: inset 0 0 0 1px var(--color-secondary); }
@@ -143,8 +145,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
           #lyric-workspace { grid-column: 2; grid-row: 2; }
         }
         #lyric-window, input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-        #song-credits { margin: var(--space-4) 0 var(--space-8); white-space: pre-wrap; }
-        #song-credits:empty { margin: 0; }
+        #song-credits { margin: 0; white-space: pre-wrap; }
         #practice-credits { margin-block-start: var(--space-4); }
         #lyrics-panel-open { justify-self: start; }
         .page-title { margin: 0; font: 700 var(--type-title) system-ui; }
@@ -198,7 +199,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         .icon-forward { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M100-240v-480l360 240-360 240Zm400 0v-480l360 240-360 240ZM180-480Zm400 0Zm-400 90 136-90-136-90v180Zm400 0 136-90-136-90v180Z'/%3E%3C/svg%3E"); }
         .icon-reset { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M440-122q-121-15-200.5-105.5T160-440q0-66 26-126.5T260-672l57 57q-38 34-57.5 79T240-440q0 88 56 155.5T440-202v80Zm80 0v-80q87-16 143.5-83T720-440q0-100-70-170t-170-70h-3l44 44-56 56-140-140 140-140 56 56-44 44h3q134 0 227 93t93 227q0 121-79.5 211.5T520-122Z'/%3E%3C/svg%3E"); }
         #toggle-lyrics::before { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M480-320q75 0 127.5-52.5T660-500q0-75-52.5-127.5T480-680q-75 0-127.5 52.5T300-500q0 75 52.5 127.5T480-320Zm0-72q-45 0-76.5-31.5T372-500q0-45 31.5-76.5T480-608q45 0 76.5 31.5T588-500q0 45-31.5 76.5T480-392Zm0 192q-146 0-266-81.5T40-500q54-137 174-218.5T480-800q146 0 266 81.5T920-500q-54 137-174 218.5T480-200Zm0-300Zm0 220q113 0 207.5-59.5T832-500q-50-101-144.5-160.5T480-720q-113 0-207.5 59.5T128-500q50 101 144.5 160.5T480-280Z'/%3E%3C/svg%3E"); }
-        #toggle-lyrics[aria-pressed="false"]::before { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='m644-428-58-58q9-47-27-88t-93-32l-58-58q17-8 34.5-12t37.5-4q75 0 127.5 52.5T660-500q0 20-4 37.5T644-428Zm128 126-58-56q38-29 67.5-63.5T832-500q-50-101-143.5-160.5T480-720q-29 0-57 4t-55 12l-62-62q41-17 84-25.5t90-8.5q151 0 269 83.5T920-500q-23 59-60.5 109.5T772-302Zm20 246L624-222q-35 11-70.5 16.5T480-200q-151 0-269-83.5T40-500q21-53 53-98.5t73-81.5L56-792l56-56 736 736-56 56ZM222-624q-29 26-53 57t-41 67q50 101 143.5 160.5T480-280q20 0 39-2.5t39-5.5l-36-38q-11 3-21 4.5t-21 1.5q-75 0-127.5-52.5T300-500q0-11 1.5-21t4.5-21l-84-82Zm319 93Zm-151 75Z'/%3E%3C/svg%3E"); }
+        #toggle-lyrics:not(.lyrics-hidden)::before { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='m644-428-58-58q9-47-27-88t-93-32l-58-58q17-8 34.5-12t37.5-4q75 0 127.5 52.5T660-500q0 20-4 37.5T644-428Zm128 126-58-56q38-29 67.5-63.5T832-500q-50-101-143.5-160.5T480-720q-29 0-57 4t-55 12l-62-62q41-17 84-25.5t90-8.5q151 0 269 83.5T920-500q-23 59-60.5 109.5T772-302Zm20 246L624-222q-35 11-70.5 16.5T480-200q-151 0-269-83.5T40-500q21-53 53-98.5t73-81.5L56-792l56-56 736 736-56 56ZM222-624q-29 26-53 57t-41 67q50 101 143.5 160.5T480-280q20 0 39-2.5t39-5.5l-36-38q-11 3-21 4.5t-21 1.5q-75 0-127.5-52.5T300-500q0-11 1.5-21t4.5-21l-84-82Zm319 93Zm-151 75Z'/%3E%3C/svg%3E"); }
         #toggle-lyrics::before {
           content: ""; flex: none; inline-size: 1.5rem; block-size: 1.5rem; background: var(--color-primary);
           -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
@@ -296,7 +297,6 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String = youtubeC
         document.getElementById('find-another-song').addEventListener('click', showCatalog);
         function updateRepeatLabel() {
           repeatLabel.textContent = repeatEnabled ? '곡 반복 끄기' : '곡 반복 켜기';
-          repeatSong.setAttribute('aria-pressed', String(repeatEnabled));
         }
         updateRepeatLabel();
         repeatSong.addEventListener('click', function() {

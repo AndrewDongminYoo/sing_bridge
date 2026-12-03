@@ -497,6 +497,11 @@ test('hidden lyrics and out-of-range positions cannot seek or highlight stale li
   const p = f.players[0];
   f.element('toggle-lyrics').click();
   assert.equal(f.element('lyrics-timing').hidden, true);
+  assert.equal(f.element('toggle-lyrics').textContent, '가사 보기');
+  assert.equal(
+    f.element('toggle-lyrics').attributes['aria-pressed'],
+    undefined,
+  );
   f.element('lyrics-timing').children[0].click({ detail: 0 });
   assert.equal(p.seek, undefined);
   f.element('toggle-lyrics').click();
@@ -618,7 +623,7 @@ test('repeat preference changed while loading is applied when the player becomes
   const f = fixture();
   const pending = f.open();
   f.element('repeat-song').click();
-  assert.equal(f.element('repeat-song').attributes['aria-pressed'], 'false');
+  assert.equal(f.element('repeat-song').attributes['aria-pressed'], undefined);
   assert.equal(f.element('repeat-label').textContent, '곡 반복 켜기');
   f.players[0].options.events.onReady();
   await pending;
@@ -686,6 +691,58 @@ test('phrase buttons apply the timing offset to the reference line and destinati
   p.position = 10;
   f.element('previous-phrase').click();
   assert.deepEqual(p.seek, [4, true]);
+});
+
+test('next phrase clamps before the video end after a positive offset', async () => {
+  const f = fixture();
+  await f.ready();
+  const p = f.players[0];
+  p.duration = 24;
+  f.element('lyrics-offset').value = '4';
+  f.element('lyrics-offset').change();
+  p.position = 19;
+  f.element('next-phrase').click();
+  assert.deepEqual(p.seek, [18, true]);
+
+  f.element('lyrics-offset').value = '30';
+  f.element('lyrics-offset').change();
+  assert.equal(f.element('previous-phrase').disabled, true);
+  assert.equal(f.element('next-phrase').disabled, true);
+});
+
+test('phrase buttons wait for a known video duration', async () => {
+  const f = fixture();
+  await f.ready();
+  const p = f.players[0];
+  for (const duration of [NaN, 0]) {
+    p.duration = duration;
+    f.tick();
+    assert.equal(f.element('previous-phrase').disabled, true);
+    assert.equal(f.element('next-phrase').disabled, true);
+    f.element('next-phrase').click();
+    assert.equal(p.seek, undefined);
+  }
+  p.duration = 100;
+  f.tick();
+  assert.equal(f.element('previous-phrase').disabled, false);
+  assert.equal(f.element('next-phrase').disabled, false);
+});
+
+test('auto-follow pauses while the inline timing panel is open and resumes on close', async () => {
+  const f = fixture();
+  await f.ready();
+  const panel = f.element('lyrics-sync');
+  const list = f.element('lyric-window');
+  panel.open = true;
+  panel.toggle();
+  const before = list.scrolls.length;
+  f.players[0].position = 14;
+  f.tick();
+  assert.equal(list.scrolls.length, before);
+  assert.equal(f.activeRow()?.id, 'lyric-line-2');
+  panel.open = false;
+  panel.toggle();
+  assert.equal(list.scrolls.length, before + 1);
 });
 
 test('blocked scripted playback exposes the official play action without discarding lyrics', async () => {
