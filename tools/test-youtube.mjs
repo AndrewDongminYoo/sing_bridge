@@ -758,6 +758,29 @@ test('zero uses the first lyric when several phrase targets clamp there', async 
     f.element('lyrics-timing').children[1].attributes['data-meta'],
     /선택됨/,
   );
+  f.element('next-phrase').click();
+  assert.deepEqual(f.players[0].seek, [5, true]);
+  assert.match(
+    f.element('lyrics-timing').children[2].attributes['data-meta'],
+    /선택됨/,
+  );
+});
+
+test('previous uses the selected lyric when two phrases seek to zero', async () => {
+  const f = fixture({
+    timeline: [1, 2, 8].map((time) => ({ time, text: String(time) })),
+  });
+  await f.ready();
+  f.element('lyrics-offset').value = '-3';
+  f.element('lyrics-offset').change();
+  f.element('lyrics-timing').children[1].click({ detail: 0 });
+  assert.equal(f.players[0].position, 0);
+  f.element('previous-phrase').click();
+  assert.deepEqual(f.players[0].seek, [0, true]);
+  assert.match(
+    f.element('lyrics-timing').children[0].attributes['data-meta'],
+    /선택됨/,
+  );
 });
 
 test('next phrase clamps before the video end after a positive offset', async () => {

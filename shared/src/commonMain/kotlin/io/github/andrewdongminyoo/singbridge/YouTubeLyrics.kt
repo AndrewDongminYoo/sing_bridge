@@ -208,9 +208,14 @@ internal fun youtubeLyricsHtml(): String = """
       const position = player.getCurrentTime(), duration = player.getDuration();
       const candidates = reachablePhrases(duration);
       if (!Number.isFinite(position) || !candidates.length) return;
-      // At zero, prefer the first lyric if multiple seek targets clamp there.
-      const reference = position === 0 && phraseTarget(candidates[0]) === 0
-        ? candidates[0] : lyricIndexAt(position, lyricAdjustment);
+      let reference;
+      if (candidates.includes(selectedLyricIndex) && Math.abs(position - phraseTarget(selectedLyricIndex)) <= 0.001) {
+        reference = selectedLyricIndex;
+      } else if (position === 0 && phraseTarget(candidates[0]) === 0) {
+        reference = candidates[0];
+      } else {
+        reference = lyricIndexAt(position, lyricAdjustment);
+      }
       const active = position < duration ? candidates.indexOf(reference) : -1;
       let destination;
       if (active >= 0) {
