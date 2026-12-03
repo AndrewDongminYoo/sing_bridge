@@ -184,11 +184,11 @@ internal fun youtubeLyricsHtml(): String = """
       }
     }
 
-    function lyricIndexAt(lyricTime) {
+    function lyricIndexAt(position, offset = 0) {
       let low = 0, high = lyricLines.length;
       while (low < high) {
         const middle = Math.floor((low + high) / 2);
-        if (lyricLines[middle].time <= lyricTime) low = middle + 1;
+        if (lyricLines[middle].time + offset <= position) low = middle + 1;
         else high = middle;
       }
       return low - 1;
@@ -207,15 +207,15 @@ internal fun youtubeLyricsHtml(): String = """
       const position = player.getCurrentTime(), duration = player.getDuration();
       const candidates = reachablePhrases(duration);
       if (!Number.isFinite(position) || !candidates.length) return;
-      const lyricTime = position - lyricAdjustment;
-      const active = position < duration ? candidates.indexOf(lyricIndexAt(lyricTime)) : -1;
+      // Compare in the same time coordinates as seekToPhrase to preserve exact boundaries.
+      const active = position < duration ? candidates.indexOf(lyricIndexAt(position, lyricAdjustment)) : -1;
       let destination;
       if (active >= 0) {
         destination = candidates[Math.max(0, Math.min(candidates.length - 1, active + direction))];
       } else if (direction < 0) {
-        destination = candidates.findLast(i => lyricLines[i].time < lyricTime) ?? candidates[0];
+        destination = candidates.findLast(i => lyricLines[i].time + lyricAdjustment < position) ?? candidates[0];
       } else {
-        destination = candidates.find(i => lyricLines[i].time > lyricTime) ?? candidates[candidates.length - 1];
+        destination = candidates.find(i => lyricLines[i].time + lyricAdjustment > position) ?? candidates[candidates.length - 1];
       }
       seekToPhrase(destination);
     }

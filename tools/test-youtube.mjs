@@ -693,6 +693,30 @@ test('phrase buttons apply the timing offset to the reference line and destinati
   assert.deepEqual(p.seek, [4, true]);
 });
 
+for (const [offset, start, previous, next] of [
+  ['0.2', 8.2, 5.2, 14.2],
+  ['-0.3', 7.7, 4.7, 13.7],
+]) {
+  for (const [action, destination] of [
+    ['previous-phrase', previous],
+    ['next-phrase', next],
+  ]) {
+    test(`${action} uses the phrase just sought with offset ${offset}`, async () => {
+      const f = fixture({
+        timeline: [2, 5, 8, 14].map((time) => ({ time, text: String(time) })),
+      });
+      await f.ready();
+      const p = f.players[0];
+      f.element('lyrics-offset').value = offset;
+      f.element('lyrics-offset').change();
+      f.element('lyrics-timing').children[2].click({ detail: 0 });
+      assert.equal(p.position, start);
+      f.element(action).click();
+      assert.deepEqual(p.seek, [destination, true]);
+    });
+  }
+}
+
 test('next phrase clamps before the video end after a positive offset', async () => {
   const f = fixture();
   await f.ready();
