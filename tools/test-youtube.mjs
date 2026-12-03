@@ -717,6 +717,49 @@ for (const [offset, start, previous, next] of [
   }
 }
 
+test('previous phrase stays at the first lyric clamped to zero by a negative offset', async () => {
+  const f = fixture();
+  await f.ready();
+  const p = f.players[0];
+  f.element('lyrics-offset').value = '-3';
+  f.element('lyrics-offset').change();
+  p.position = 0;
+  f.element('previous-phrase').click();
+  assert.deepEqual(p.seek, [0, true]);
+  assert.match(
+    f.element('lyrics-timing').children[0].attributes['data-meta'],
+    /선택됨/,
+  );
+});
+
+test('next phrase goes from the first clamped lyric to the second lyric', async () => {
+  const f = fixture();
+  await f.ready();
+  const p = f.players[0];
+  f.element('lyrics-offset').value = '-3';
+  f.element('lyrics-offset').change();
+  f.element('lyrics-timing').children[0].click({ detail: 0 });
+  assert.equal(p.position, 0);
+  f.element('next-phrase').click();
+  assert.deepEqual(p.seek, [5, true]);
+});
+
+test('zero uses the first lyric when several phrase targets clamp there', async () => {
+  const f = fixture({
+    timeline: [1, 2, 8].map((time) => ({ time, text: String(time) })),
+  });
+  await f.ready();
+  f.element('lyrics-offset').value = '-3';
+  f.element('lyrics-offset').change();
+  f.players[0].position = 0;
+  f.element('next-phrase').click();
+  assert.deepEqual(f.players[0].seek, [0, true]);
+  assert.match(
+    f.element('lyrics-timing').children[1].attributes['data-meta'],
+    /선택됨/,
+  );
+});
+
 test('next phrase clamps before the video end after a positive offset', async () => {
   const f = fixture();
   await f.ready();

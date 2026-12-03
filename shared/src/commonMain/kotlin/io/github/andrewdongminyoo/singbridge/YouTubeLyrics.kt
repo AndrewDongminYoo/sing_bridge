@@ -194,12 +194,13 @@ internal fun youtubeLyricsHtml(): String = """
       return low - 1;
     }
 
+    function phraseTarget(index) {
+      return Math.max(0, lyricLines[index].time + lyricAdjustment);
+    }
+
     function reachablePhrases(duration) {
       if (!Number.isFinite(duration) || duration <= 0) return [];
-      return phraseIndices.filter(index => {
-        const start = lyricLines[index].time + lyricAdjustment;
-        return start >= 0 && start < duration;
-      });
+      return phraseIndices.filter(index => phraseTarget(index) < duration);
     }
 
     function movePhrase(direction) {
@@ -207,22 +208,24 @@ internal fun youtubeLyricsHtml(): String = """
       const position = player.getCurrentTime(), duration = player.getDuration();
       const candidates = reachablePhrases(duration);
       if (!Number.isFinite(position) || !candidates.length) return;
-      // Compare in the same time coordinates as seekToPhrase to preserve exact boundaries.
-      const active = position < duration ? candidates.indexOf(lyricIndexAt(position, lyricAdjustment)) : -1;
+      // At zero, prefer the first lyric if multiple seek targets clamp there.
+      const reference = position === 0 && phraseTarget(candidates[0]) === 0
+        ? candidates[0] : lyricIndexAt(position, lyricAdjustment);
+      const active = position < duration ? candidates.indexOf(reference) : -1;
       let destination;
       if (active >= 0) {
         destination = candidates[Math.max(0, Math.min(candidates.length - 1, active + direction))];
       } else if (direction < 0) {
-        destination = candidates.findLast(i => lyricLines[i].time + lyricAdjustment < position) ?? candidates[0];
+        destination = candidates.findLast(i => phraseTarget(i) < position) ?? candidates[0];
       } else {
-        destination = candidates.find(i => lyricLines[i].time + lyricAdjustment > position) ?? candidates[candidates.length - 1];
+        destination = candidates.find(i => phraseTarget(i) > position) ?? candidates[candidates.length - 1];
       }
       seekToPhrase(destination);
     }
 
     function seekToPhrase(index) {
       if (!ready || !canPlay() || !player || !currentSession || !matchesSessionVideo(currentSession)) return;
-      const duration = player.getDuration(), target = Math.max(0, lyricLines[index].time + lyricAdjustment);
+      const duration = player.getDuration(), target = phraseTarget(index);
       if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(target) || target >= duration) return;
       selectedLyricIndex = index;
       player.seekTo(target, true); player.playVideo();
