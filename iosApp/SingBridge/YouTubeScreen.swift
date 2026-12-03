@@ -23,6 +23,19 @@ private struct YouTubeWebView: UIViewRepresentable {
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = .all
         configuration.allowsPictureInPictureMediaPlayback = false
+        #if DEBUG
+        if let song = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["SingBridgeCatalogSong"] as? String,
+           ["sample-original", "sample-hangul"].contains(song) {
+            let source = """
+                if (typeof openCatalogSong === 'function') {
+                  const open = () => openCatalogSong('\(song)');
+                  const ready = window.onYouTubeIframeAPIReady;
+                  if (apiReady) open(); else window.onYouTubeIframeAPIReady = () => { ready(); open(); };
+                }
+                """
+            configuration.userContentController.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
+        #endif
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         let appId = Bundle.main.bundleIdentifier!
