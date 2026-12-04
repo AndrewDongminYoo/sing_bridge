@@ -158,6 +158,7 @@ internal fun youtubeLyricsHtml(): String = """
       lyricsHidden = !lyricsHidden;
       updateLyricsToggle();
       refreshLyrics();
+      maybeReportLyricDisplay(currentSession);
     });
     function renderTimedLyrics() {
       lyricRows = []; activeLyricIndex = -1; followDirty = true;

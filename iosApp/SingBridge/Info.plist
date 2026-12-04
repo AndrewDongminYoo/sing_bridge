@@ -20,6 +20,10 @@
     <true/>
     <key>RevenueCatPublicKey</key>
     <string>$(SINGBRIDGE_REVENUECAT_IOS_PUBLIC_KEY)</string>
+    <key>PostHogProjectToken</key>
+    <string>$(SINGBRIDGE_POSTHOG_IOS_PROJECT_TOKEN)</string>
+    <key>PostHogHost</key>
+    <string>$(SINGBRIDGE_POSTHOG_HOST)</string>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UISupportedInterfaceOrientations</key>

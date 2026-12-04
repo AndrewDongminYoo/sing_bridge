@@ -290,6 +290,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
         const retrySubscription = document.getElementById('retry-subscription');
         const subscriptionNotice = document.getElementById('subscription-notice');
         const billing = window.singBridgeBilling ?? window.webkit?.messageHandlers?.singBridgeBilling;
+        const analytics = window.singBridgeAnalytics ?? window.webkit?.messageHandlers?.singBridgeAnalytics;
         const catalogRestore = document.getElementById('catalog-restore-purchase');
         const catalogRestoreStatus = document.getElementById('catalog-restore-status');
         let player = null, ready = false, apiReady = false, foreground = true, visible = false;
@@ -383,9 +384,36 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
           songArtist.textContent = ''; songDisplayMode.textContent = '';
           return false;
         }
+        function generateDisplayId() {
+          if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+            return crypto.randomUUID().toLowerCase();
+          }
+          const bytes = new Uint8Array(16);
+          if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+            crypto.getRandomValues(bytes);
+          } else {
+            for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+          }
+          bytes[6] = (bytes[6] & 0x0f) | 0x40;
+          bytes[8] = (bytes[8] & 0x3f) | 0x80;
+          const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+          return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+        }
+        function maybeReportLyricDisplay(session) {
+          if (samplePreview || !analytics || !isCurrent(session) || session.displayReported) return;
+          if (!ready || !player || player.getPlayerState() !== 1 || !canPlay() || !matchesSessionVideo(session)) return;
+          if (session.lyricAccess !== 'active' || !session.lyricsLoaded || lyricsHidden || !phraseIndices.length) return;
+          session.displayReported = true;
+          try {
+            analytics.postMessage('catalog_lyric_displayed|' + generateDisplayId() + '|' + session.song.id + '|' + session.song.displayMode);
+          } catch (_) {
+            // Analytics failures never block playback or lyric display.
+          }
+        }
         function applySessionLyrics(session) {
           if (!isCurrent(session) || !ready || session.lyricAccess !== 'active' || !session.lyricsLoaded) return;
           applyCatalogLyrics(session.song, session.payload);
+          maybeReportLyricDisplay(session);
         }
         function updateSessionLyricAccess(session, notice) {
           const state = session.lyricAccess;
@@ -475,7 +503,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
           stopSession();
           const session = {
             song, lyricAccess: samplePreview ? 'active' : 'checking',
-            lyricRequest: null, failed: false, lyricsLoaded: false, payload: null
+            lyricRequest: null, failed: false, lyricsLoaded: false, payload: null, displayReported: false
           };
           currentSession = session;
           discoveryScreen.hidden = true; creditsScreen.hidden = true; practiceScreen.hidden = false;
@@ -506,6 +534,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
                 if (event.data === 1 && !canPlay()) { pause(); return; }
                 const messages = { '0': repeatEnabled ? '같은 곡을 다시 재생해요.' : '재생이 끝났어요.', '1': '재생 중', '2': '일시정지', '3': '영상을 불러오는 중…' };
                 if (messages[event.data]) playerStatus(messages[event.data]);
+                if (event.data === 1) maybeReportLyricDisplay(session);
               },
               onAutoplayBlocked: function() {
                 if (!isCurrent(session)) return;

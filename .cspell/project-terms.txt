@@ -95,6 +95,7 @@ odoriko
 Piña
 pinact
 Pkotlin
+PostHog
 Postype
 RevenueCat
 romaji

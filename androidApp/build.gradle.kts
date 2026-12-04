@@ -3,6 +3,22 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+val postHogAndroidProjectToken =
+    providers.gradleProperty("SINGBRIDGE_POSTHOG_ANDROID_PROJECT_TOKEN").getOrElse("")
+val postHogHost =
+    providers.gradleProperty("SINGBRIDGE_POSTHOG_HOST").getOrElse("https://us.i.posthog.com")
+
+val verifyReleaseAnalytics = tasks.register("verifyReleaseAnalytics") {
+    group = "verification"
+    description = "Rejects release builds when production PostHog configuration is missing"
+    outputs.upToDateWhen { false }
+    doLast {
+        if (postHogAndroidProjectToken.isBlank()) {
+            error("Production PostHog configuration is missing; release builds require display count analytics")
+        }
+    }
+}
+
 tasks.configureEach {
     if (name in
         setOf(
@@ -18,6 +34,9 @@ tasks.configureEach {
         outputs.upToDateWhen { false }
         doFirst {
             error("Production catalog source is not configured; sample catalog cannot be released")
+            if (postHogAndroidProjectToken.isBlank()) {
+                error("Production PostHog configuration is missing; release builds require display count analytics")
+            }
         }
     }
 }
@@ -34,6 +53,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["revenueCatPublicKey"] =
             providers.gradleProperty("SINGBRIDGE_REVENUECAT_ANDROID_PUBLIC_KEY").getOrElse("")
+        manifestPlaceholders["postHogProjectToken"] = postHogAndroidProjectToken
+        manifestPlaceholders["postHogHost"] = postHogHost
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -47,6 +68,7 @@ dependencies {
     implementation(project(":shared"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.webkit)
+    implementation(libs.posthog.android)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
 }

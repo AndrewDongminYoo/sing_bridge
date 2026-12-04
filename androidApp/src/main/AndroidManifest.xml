@@ -10,6 +10,12 @@
         <meta-data
             android:name="io.github.andrewdongminyoo.singbridge.REVENUECAT_PUBLIC_KEY"
             android:value="${revenueCatPublicKey}" />
+        <meta-data
+            android:name="io.github.andrewdongminyoo.singbridge.POSTHOG_PROJECT_TOKEN"
+            android:value="${postHogProjectToken}" />
+        <meta-data
+            android:name="io.github.andrewdongminyoo.singbridge.POSTHOG_HOST"
+            android:value="${postHogHost}" />
         <activity
             android:name=".MainActivity"
             android:exported="true">
