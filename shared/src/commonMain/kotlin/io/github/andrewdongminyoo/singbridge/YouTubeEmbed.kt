@@ -1,6 +1,9 @@
 package io.github.andrewdongminyoo.singbridge
 
-fun youtubeEmbedHtml(appId: String): String = buildYoutubeEmbedHtml(appId, youtubeCatalogHtml(), samplePreview = true)
+fun youtubeEmbedHtml(appId: String): String = youtubeEmbedHtml(appId, samplePreview = true)
+
+fun youtubeEmbedHtml(appId: String, samplePreview: Boolean): String =
+    buildYoutubeEmbedHtml(appId, youtubeCatalogHtml(), samplePreview)
 
 internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePreview: Boolean = false): String {
     require(Regex("[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+").matches(appId))
@@ -78,6 +81,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
         #lyric-workspace { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(6rem, 1fr) auto; gap: var(--space-8); }
         #lyric-window { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; text-align: left; }
         #lyrics-timing { display: grid; gap: var(--space-12); }
+        #subscription-actions { display: flex; flex-wrap: wrap; gap: var(--space-12); }
         .lyric-row { white-space: pre-wrap; margin: 0; overflow-wrap: anywhere; font: 700 var(--type-lyric-jp) system-ui; }
         button.lyric-row {
           display: block; width: 100%; padding: var(--space-16); border-radius: var(--radius-card);
@@ -226,6 +230,8 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
         <button id="catalog-credits" class="text-action" type="button">
         <span class="catalog-icon icon-info" aria-hidden="true"></span>저작권 안내
         </button>
+        <button id="catalog-restore-purchase" class="text-action" type="button" hidden>구매 복원</button>
+        <p id="catalog-restore-status" role="status" class="caption"></p>
         <details id="old-share">
         <summary>이전 공유 코드</summary>
         <form id="old-share-form">
@@ -278,10 +284,20 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
         const discoveryScreen = document.getElementById('discovery-screen');
         const practiceScreen = document.getElementById('practice-screen');
         const creditsScreen = document.getElementById('credits-screen');
+        const subscriptionActions = document.getElementById('subscription-actions');
+        const subscribe = document.getElementById('subscribe');
+        const restorePurchase = document.getElementById('restore-purchase');
+        const retrySubscription = document.getElementById('retry-subscription');
+        const subscriptionNotice = document.getElementById('subscription-notice');
+        const billing = window.singBridgeBilling ?? window.webkit?.messageHandlers?.singBridgeBilling;
+        const catalogRestore = document.getElementById('catalog-restore-purchase');
+        const catalogRestoreStatus = document.getElementById('catalog-restore-status');
         let player = null, ready = false, apiReady = false, foreground = true, visible = false;
         let currentSession = null, creditsOrigin = null, apiFailed = false, repeatEnabled = true;
         const samplePreview = __SAMPLE_PREVIEW__;
-        let nextSessionId = 0;
+        catalogRestore.hidden = samplePreview || !billing;
+        catalogRestoreStatus.hidden = true;
+        let nextAccessCheckId = 0;
         function playerStatus(message, prominent = false) {
           status.textContent = message;
           status.className = prominent ? 'player-alert' : 'visually-hidden';
@@ -300,6 +316,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
           if (previous) {
             discardSessionLyrics(previous);
             clearTimeout(previous.playerTimer);
+            clearTimeout(previous.entitlementTimer);
           }
           pause();
           if (player) player.destroy();
@@ -324,7 +341,11 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
           refreshLyrics();
         });
         window.singBridgePause = function() { foreground = false; pause(); };
-        window.singBridgeResume = function() { foreground = true; };
+        window.singBridgeResume = function() {
+          const wasForeground = foreground;
+          foreground = true;
+          if (!wasForeground) requestLyricAccess();
+        };
         document.addEventListener('visibilitychange', function() { if (document.hidden) pause(); });
         new IntersectionObserver(function(entries) {
           visible = entries[0].intersectionRatio >= 0.5;
@@ -343,6 +364,8 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
           if (!isCurrent(session)) return;
           session.failed = true; discardSessionLyrics(session);
           clearTimeout(session.playerTimer);
+          clearTimeout(session.entitlementTimer);
+          subscriptionActions.hidden = true;
           ready = false; pause();
           if (player) player.destroy();
           player = null; resetLyrics();
@@ -364,7 +387,12 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
           if (!isCurrent(session) || !ready || session.lyricAccess !== 'active' || !session.lyricsLoaded) return;
           applyCatalogLyrics(session.song, session.payload);
         }
-        function updateSessionLyricAccess(session) {
+        function updateSessionLyricAccess(session, notice) {
+          const state = session.lyricAccess;
+          subscriptionActions.hidden = samplePreview || state === 'active' || state === 'checking';
+          subscribe.hidden = samplePreview || !billing || state !== 'inactive' || notice === 'pending';
+          restorePurchase.hidden = samplePreview || !billing || state === 'active' || state === 'checking';
+          retrySubscription.hidden = samplePreview || (state !== 'unavailable' && notice !== 'pending');
           if (session.lyricAccess === 'active') {
             if (!session.lyricRequest) return loadSessionLyrics(session);
             return;
@@ -377,11 +405,62 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
           };
           resetLyrics(messages[session.lyricAccess]);
         }
-        window.singBridgeSetLyricAccess = function(sessionId, state) {
+        function scheduleEntitlementCheck(session, expiration) {
+          const remaining = expiration - Date.now();
+          session.entitlementTimer = setTimeout(() => {
+            if (!isCurrent(session)) return;
+            if (Date.now() < expiration) return scheduleEntitlementCheck(session, expiration);
+            requestLyricAccess();
+          }, Math.min(remaining, 2147483647));
+        }
+        window.singBridgeSetLyricAccess = function(checkId, state, notice, expiration) {
           const session = currentSession;
-          if (samplePreview || !isCurrent(session) || session.id !== sessionId) return;
+          if (samplePreview || !isCurrent(session) || session.accessCheckId !== checkId) return;
+          clearTimeout(session.entitlementTimer);
           session.lyricAccess = ['active', 'inactive', 'checking'].includes(state) ? state : 'unavailable';
-          return updateSessionLyricAccess(session);
+          if (state === 'active' && Number.isFinite(expiration)) {
+            if (expiration > Date.now()) scheduleEntitlementCheck(session, expiration);
+            else session.lyricAccess = 'inactive';
+          }
+          const notices = {
+            error: '구매를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
+            restoreError: '구매를 복원하지 못했어요. 구매할 때 사용한 스토어 계정을 확인해 주세요.',
+            noPurchase: '이 스토어 계정에서 이용 중인 구독을 찾지 못했어요.',
+            noOffer: '월간 구독 상품을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+            pending: '스토어에서 결제를 처리하고 있어요. 결제가 완료되면 다시 확인해 주세요.'
+          };
+          subscriptionNotice.textContent = Object.hasOwn(notices, notice) ? notices[notice] : '';
+          return updateSessionLyricAccess(session, notice);
+        };
+        function requestLyricAccess() {
+          const session = currentSession;
+          if (samplePreview || !isCurrent(session)) return;
+          session.accessCheckId = ++nextAccessCheckId;
+          window.singBridgeSetLyricAccess(session.accessCheckId, billing ? 'checking' : 'unavailable');
+          billing?.postMessage('refresh:' + session.accessCheckId);
+        }
+        function requestStoreAction(action) {
+          const session = currentSession;
+          if (samplePreview || !isCurrent(session) || !billing) return;
+          billing.postMessage(action + ':' + session.accessCheckId);
+        }
+        subscribe.addEventListener('click', () => requestStoreAction('purchase'));
+        restorePurchase.addEventListener('click', () => requestStoreAction('restore'));
+        retrySubscription.addEventListener('click', requestLyricAccess);
+        catalogRestore.addEventListener('click', () => {
+          if (!samplePreview) billing?.postMessage('restore:0');
+        });
+        window.singBridgeSetCatalogRestore = function(state) {
+          if (samplePreview) return;
+          catalogRestore.disabled = state === 'checking';
+          catalogRestoreStatus.hidden = false;
+          const messages = {
+            checking: '구매를 복원하고 있어요…',
+            active: '구독을 복원했어요.',
+            inactive: '이 스토어 계정에서 이용 중인 구독을 찾지 못했어요.',
+            unavailable: '구매를 복원하지 못했어요. 구매할 때 사용한 스토어 계정을 확인해 주세요.'
+          };
+          catalogRestoreStatus.textContent = Object.hasOwn(messages, state) ? messages[state] : '';
         };
         async function openCatalogSong(songId) {
           const song = catalogSongs.find(item => item.id === songId);
@@ -395,7 +474,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
           }
           stopSession();
           const session = {
-            id: ++nextSessionId, song, lyricAccess: samplePreview ? 'active' : 'checking',
+            song, lyricAccess: samplePreview ? 'active' : 'checking',
             lyricRequest: null, failed: false, lyricsLoaded: false, payload: null
           };
           currentSession = session;
@@ -440,7 +519,8 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
             }
           });
           const lyrics = updateSessionLyricAccess(session);
-          if (!samplePreview) window.singBridgeRequestLyricAccess?.(session.id);
+          subscriptionNotice.textContent = '';
+          requestLyricAccess();
           return lyrics;
         }
         async function loadSessionLyrics(session) {

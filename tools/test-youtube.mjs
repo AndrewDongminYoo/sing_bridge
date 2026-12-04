@@ -14,6 +14,7 @@ function fragment(name) {
 function fixture({
   playable = true,
   samplePreview = true,
+  billingBridge = true,
   timeline,
   storage = new Map(),
   storageUnavailable = false,
@@ -124,8 +125,16 @@ function fixture({
     },
   };
   const lyricAccessChecks = [];
-  window.singBridgeRequestLyricAccess = (sessionId) =>
-    lyricAccessChecks.push(sessionId);
+  const billingActions = [];
+  if (billingBridge) {
+    window.singBridgeBilling = {
+      postMessage(message) {
+        const [action, sessionId] = message.split(':');
+        if (action === 'refresh') lyricAccessChecks.push(Number(sessionId));
+        else billingActions.push([action, Number(sessionId)]);
+      },
+    };
+  }
   const requests = [];
   let now = 1700000000000;
   let intersection;
@@ -227,6 +236,7 @@ function fixture({
     );
   }
   return {
+    billingActions,
     context,
     document,
     element,
@@ -437,6 +447,149 @@ test('protected lyrics wait for active access while the video and credits are av
     'fixture line',
   );
   assert.equal(f.players.length, 1);
+});
+
+test('inactive access offers separate purchase and restore actions for the selected song', async () => {
+  const f = fixture({ samplePreview: false });
+  await f.ready();
+  await f.setLyricAccess('inactive');
+  const sessionId = f.lyricAccessChecks[0];
+  assert.equal(f.element('subscribe').hidden, false);
+  assert.equal(f.element('restore-purchase').hidden, false);
+  f.element('subscribe').click();
+  f.element('restore-purchase').click();
+  assert.deepEqual(f.billingActions, [
+    ['purchase', sessionId],
+    ['restore', sessionId],
+  ]);
+  assert.equal(f.element('lyrics-timing').children.length, 0);
+});
+
+test('retry and foreground request current access without replacing the video', async () => {
+  const f = fixture({ samplePreview: false });
+  await f.ready();
+  await f.setLyricAccess('unavailable');
+  const sessionId = f.lyricAccessChecks[0];
+  assert.equal(f.element('retry-subscription').hidden, false);
+  f.element('retry-subscription').click();
+  f.window.singBridgePause();
+  f.window.singBridgeResume();
+  f.window.singBridgeResume();
+  assert.deepEqual(f.lyricAccessChecks, [
+    sessionId,
+    sessionId + 1,
+    sessionId + 2,
+  ]);
+  assert.equal(f.players.length, 1);
+});
+
+test('missing native billing bridge leaves protected lyrics gated with a retry', async () => {
+  const f = fixture({ samplePreview: false, billingBridge: false });
+  await f.ready();
+  assert.match(
+    f.element('lyrics-placeholder').textContent,
+    /구독 상태를 확인하지 못했어요/,
+  );
+  assert.equal(f.element('retry-subscription').hidden, false);
+  assert.equal(f.element('subscribe').hidden, true);
+  assert.equal(f.element('restore-purchase').hidden, true);
+  assert.equal(f.players.length, 1);
+});
+
+test('a pending payment keeps lyrics gated and offers a status check', async () => {
+  const f = fixture({ samplePreview: false });
+  await f.ready();
+  const sessionId = f.lyricAccessChecks[0];
+  await f.window.singBridgeSetLyricAccess(sessionId, 'inactive', 'pending');
+  assert.equal(f.element('subscribe').hidden, true);
+  assert.equal(f.element('retry-subscription').hidden, false);
+  assert.equal(f.element('lyrics-timing').children.length, 0);
+});
+
+test('an open song rechecks access at expiration and drops its buffered lyrics', async () => {
+  const f = fixture({ samplePreview: false });
+  await f.ready();
+  const sessionId = f.lyricAccessChecks[0];
+  await f.window.singBridgeSetLyricAccess(
+    sessionId,
+    'active',
+    '',
+    1700000001000,
+  );
+  assert.ok(f.element('lyrics-timing').children.length > 0);
+  f.advance(1000);
+  f.timeouts.filter((timer) => !timer.cleared).forEach((timer) => timer.fn());
+  assert.deepEqual(f.lyricAccessChecks, [sessionId, sessionId + 1]);
+  assert.equal(f.element('lyrics-timing').children.length, 0);
+  assert.equal(f.players.length, 1);
+});
+
+test('an active reply delivered after its expiration cannot start a lyric request', async () => {
+  const f = fixture({ samplePreview: false });
+  const loads = [];
+  f.context.loadLyrics = async (id) => {
+    loads.push(id);
+    return payload(id);
+  };
+  f.run('catalogLyricSource.load = loadLyrics');
+  await f.ready();
+  const sessionId = f.lyricAccessChecks[0];
+  f.advance(1000);
+  await f.window.singBridgeSetLyricAccess(
+    sessionId,
+    'active',
+    '',
+    1700000001000,
+  );
+  assert.deepEqual(loads, []);
+  assert.equal(f.element('subscribe').hidden, false);
+  assert.equal(f.players.length, 1);
+});
+
+test('foregrounding gates pending lyrics until the new entitlement check resolves', async () => {
+  const f = fixture({ samplePreview: false });
+  const response = deferred();
+  let signal;
+  f.context.loadLyrics = (_, requestSignal) => {
+    signal = requestSignal;
+    return response.promise;
+  };
+  f.run('catalogLyricSource.load = loadLyrics');
+  await f.ready();
+  const loaded = f.setLyricAccess('active');
+  f.window.singBridgePause();
+  f.window.singBridgeResume();
+  response.resolve(payload('sample-original'));
+  await loaded;
+  assert.equal(signal.aborted, true);
+  assert.equal(f.element('lyrics-timing').children.length, 0);
+  assert.equal(f.players.length, 1);
+});
+
+test('foreground recheck rejects an earlier entitlement reply for the same song', async () => {
+  const f = fixture({ samplePreview: false });
+  await f.ready();
+  const previous = f.lyricAccessChecks[0];
+  f.window.singBridgePause();
+  f.window.singBridgeResume();
+  await f.setLyricAccess('active', previous);
+  assert.equal(f.element('lyrics-timing').children.length, 0);
+  await f.setLyricAccess('active');
+  assert.ok(f.element('lyrics-timing').children.length > 0);
+  assert.equal(f.players.length, 1);
+});
+
+test('catalog purchase restore is available when YouTube fails to load', async () => {
+  const f = fixture({ samplePreview: false });
+  f.window.singBridgeYouTubeApiFailed();
+  const restore = f.element('catalog-restore-purchase');
+  assert.equal(restore.hidden, false);
+  assert.equal(typeof restore.click, 'function');
+  restore.click();
+  assert.deepEqual(f.billingActions, [['restore', 0]]);
+  f.window.singBridgeSetCatalogRestore('active');
+  assert.match(f.element('catalog-restore-status').textContent, /복원했어요/);
+  assert.equal(f.players.length, 0);
 });
 
 test('each protected song requires its own access check and ignores the previous song response', async () => {
