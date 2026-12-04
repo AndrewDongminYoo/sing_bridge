@@ -15,6 +15,7 @@ function fixture({
   playable = true,
   samplePreview = true,
   billingBridge = true,
+  analyticsBridge = true,
   timeline,
   storage = new Map(),
   storageUnavailable = false,
@@ -126,12 +127,20 @@ function fixture({
   };
   const lyricAccessChecks = [];
   const billingActions = [];
+  const analyticsEvents = [];
   if (billingBridge) {
     window.singBridgeBilling = {
       postMessage(message) {
         const [action, sessionId] = message.split(':');
         if (action === 'refresh') lyricAccessChecks.push(Number(sessionId));
         else billingActions.push([action, Number(sessionId)]);
+      },
+    };
+  }
+  if (analyticsBridge) {
+    window.singBridgeAnalytics = {
+      postMessage(message) {
+        analyticsEvents.push(message);
       },
     };
   }
@@ -154,6 +163,7 @@ function fixture({
     ),
     URL,
     console,
+    crypto: globalThis.crypto,
     TextEncoder,
     TextDecoder,
     AbortController,
@@ -189,6 +199,7 @@ function fixture({
           this.videoId = options.videoId;
           this.position = 10;
           this.duration = 100;
+          this.state = 2;
           this.pauses = 0;
           this.destroyed = false;
           players.push(this);
@@ -215,7 +226,7 @@ function fixture({
           return this.duration;
         }
         getPlayerState() {
-          return 2;
+          return this.state;
         }
         seekTo(value, allowSeekAhead) {
           this.position = value;
@@ -236,6 +247,7 @@ function fixture({
     );
   }
   return {
+    analyticsEvents,
     billingActions,
     context,
     document,
@@ -1253,4 +1265,129 @@ test('grouping preserves valid long rows and missing Hangul positions after vali
   assert.equal(rows[0].children[1].children[0].textContent, 'b');
   assert.equal(rows[0].children[2].textContent, 'C');
   assert.equal(rows[1].textContent, 'Dd');
+});
+
+test('catalog display count emits once per playing session with visible lyrics and starts fresh on reopen', async () => {
+  const f = fixture({ samplePreview: false });
+  const pending = f.ready('sample-hangul');
+  await f.setLyricAccess('active');
+  await pending;
+  const p = f.players[0];
+
+  // Reading lyrics before playback starts counts zero.
+  assert.equal(f.analyticsEvents.length, 0);
+
+  // Playback starts with visible lyrics -> counted once.
+  p.state = 1;
+  p.options.events.onStateChange({ data: 1 });
+  assert.equal(f.analyticsEvents.length, 1);
+  const firstParts = f.analyticsEvents[0].split('|');
+  assert.equal(firstParts.length, 4);
+  assert.equal(firstParts[0], 'catalog_lyric_displayed');
+  assert.match(
+    firstParts[1],
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+  );
+  assert.equal(firstParts[2], 'sample-hangul');
+  assert.equal(firstParts[3], 'original-with-hangul');
+  assert.doesNotMatch(f.analyticsEvents[0], /朝の光|아사노/);
+
+  // Pause/resume, phrase tap, timing adjustment, repeat toggle, and credits do not add another count.
+  p.state = 2;
+  p.options.events.onStateChange({ data: 2 });
+  p.state = 1;
+  p.options.events.onStateChange({ data: 1 });
+  f.element('next-phrase').click();
+  f.element('lyrics-later').click();
+  f.element('repeat-song').click();
+  f.element('practice-credits').click();
+  f.element('credits-back').click();
+  p.options.events.onStateChange({ data: 1 });
+  assert.equal(f.analyticsEvents.length, 1);
+
+  // Returning to 노래 찾기 and reopening the same song starts a new session with a distinct display_id.
+  f.element('find-another-song').click();
+  const reopen = f.open('sample-hangul');
+  f.players[1].options.events.onReady();
+  await f.setLyricAccess('active');
+  await reopen;
+  f.players[1].state = 1;
+  f.players[1].options.events.onStateChange({ data: 1 });
+  assert.equal(f.analyticsEvents.length, 2);
+  const secondParts = f.analyticsEvents[1].split('|');
+  assert.equal(secondParts[2], 'sample-hangul');
+  assert.notEqual(secondParts[1], firstParts[1]);
+});
+
+test('hidden lyrics count zero until revealed during playback', async () => {
+  const f = fixture({ samplePreview: false });
+  const pending = f.ready('sample-original');
+  await f.setLyricAccess('active');
+  await pending;
+  const p = f.players[0];
+
+  // Hide lyrics before playback starts.
+  f.element('toggle-lyrics').click();
+  p.state = 1;
+  p.options.events.onStateChange({ data: 1 });
+  assert.equal(f.analyticsEvents.length, 0);
+
+  // Revealing lyrics while playing counts once.
+  f.element('toggle-lyrics').click();
+  assert.equal(f.analyticsEvents.length, 1);
+  assert.match(
+    f.analyticsEvents[0],
+    /^catalog_lyric_displayed\|[0-9a-f-]+\|sample-original\|original-only$/,
+  );
+
+  // Hiding and revealing again in the same session does not recount.
+  f.element('toggle-lyrics').click();
+  f.element('toggle-lyrics').click();
+  assert.equal(f.analyticsEvents.length, 1);
+});
+
+test('sample preview, unsubscribed, empty lyric, and failed sessions emit zero display counts', async () => {
+  // Sample preview never emits analytics.
+  const preview = fixture({ samplePreview: true });
+  await preview.ready('sample-hangul');
+  preview.players[0].state = 1;
+  preview.players[0].options.events.onStateChange({ data: 1 });
+  assert.equal(preview.analyticsEvents.length, 0);
+
+  // Unsubscribed session emits zero.
+  const gated = fixture({ samplePreview: false });
+  const gatedReady = gated.ready('sample-hangul');
+  await gated.setLyricAccess('inactive');
+  await gatedReady;
+  gated.players[0].state = 1;
+  gated.players[0].options.events.onStateChange({ data: 1 });
+  assert.equal(gated.analyticsEvents.length, 0);
+
+  // Empty lyric payload emits zero.
+  const empty = fixture({
+    samplePreview: false,
+    timeline: [{ time: 26, text: '' }],
+  });
+  const emptyReady = empty.ready('sample-original');
+  await empty.setLyricAccess('active');
+  await emptyReady;
+  empty.players[0].state = 1;
+  empty.players[0].options.events.onStateChange({ data: 1 });
+  assert.equal(empty.analyticsEvents.length, 0);
+
+  // Analytics bridge failure never disrupts playback.
+  const broken = fixture({ samplePreview: false });
+  broken.window.singBridgeAnalytics = {
+    postMessage() {
+      throw new Error('Bridge offline');
+    },
+  };
+  const brokenReady = broken.ready('sample-original');
+  await broken.setLyricAccess('active');
+  await brokenReady;
+  broken.players[0].state = 1;
+  assert.doesNotThrow(() =>
+    broken.players[0].options.events.onStateChange({ data: 1 }),
+  );
+  assert.equal(broken.element('lyrics-timing').hidden, false);
 });

@@ -20,11 +20,14 @@ internal class YouTubePlayerView(private val activity: ComponentActivity) : Fram
     private var active = false
     private val packageName = activity.packageName
     private val origin = "https://$packageName"
-    private val publicKey = activity.packageManager
+    private val metaData = activity.packageManager
         .getApplicationInfo(packageName, PackageManager.GET_META_DATA).metaData
-        ?.getString("$packageName.REVENUECAT_PUBLIC_KEY").orEmpty()
+    private val publicKey = metaData?.getString("$packageName.REVENUECAT_PUBLIC_KEY").orEmpty()
+    private val postHogToken = metaData?.getString("$packageName.POSTHOG_PROJECT_TOKEN").orEmpty()
+    private val postHogHost = metaData?.getString("$packageName.POSTHOG_HOST").orEmpty()
     private var confirmation: AlertDialog? = null
     private var subscription: CatalogStoreSubscription? = null
+    private var displayReporter: CatalogDisplayReporter? = null
 
     init {
         webView = WebView(activity).apply {
@@ -69,6 +72,25 @@ internal class YouTubePlayerView(private val activity: ComponentActivity) : Fram
                         message.data?.let { billing.receive(it, interactive = active) }
                     }
                 }
+                if (postHogToken.isNotBlank()) {
+                    PostHogAnalyticsClient.configureIfNeeded(activity, postHogToken, postHogHost)
+                    val reporter = CatalogDisplayReporter(
+                        platform = "android",
+                        send = PostHogAnalyticsClient::capture,
+                    )
+                    displayReporter = reporter
+                    WebViewCompat.addWebMessageListener(this, "singBridgeAnalytics", setOf(origin)) {
+                            _,
+                            message,
+                            _,
+                            mainFrame,
+                            _,
+                        ->
+                        if (mainFrame && message.type == WebMessageCompat.TYPE_STRING) {
+                            message.data?.let(reporter::receive)
+                        }
+                    }
+                }
             }
             val html = youtubeEmbedHtml(packageName, samplePreview = publicKey.isBlank())
             loadDataWithBaseURL("$origin/", html, "text/html", "utf-8", null)
@@ -110,6 +132,7 @@ internal class YouTubePlayerView(private val activity: ComponentActivity) : Fram
         subscription?.dispose()
         confirmation?.dismiss()
         if (subscription != null) WebViewCompat.removeWebMessageListener(webView, "singBridgeBilling")
+        if (displayReporter != null) WebViewCompat.removeWebMessageListener(webView, "singBridgeAnalytics")
         webView.stopLoading()
         webView.loadUrl("about:blank")
         webView.removeAllViews()

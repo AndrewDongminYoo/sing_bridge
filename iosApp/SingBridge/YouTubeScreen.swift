@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import PostHog
 import Shared
 
 struct YouTubeScreen: View {
@@ -40,9 +41,16 @@ private struct YouTubeWebView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         let appId = Bundle.main.bundleIdentifier!
         let publicKey = Bundle.main.object(forInfoDictionaryKey: "RevenueCatPublicKey") as? String ?? ""
+        let postHogToken = (Bundle.main.object(forInfoDictionaryKey: "PostHogProjectToken") as? String ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let postHogHost = (Bundle.main.object(forInfoDictionaryKey: "PostHogHost") as? String ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         let preview = publicKey.isEmpty
         if !preview {
             context.coordinator.enableBilling(webView, publicKey: publicKey)
+            if !postHogToken.isEmpty {
+                context.coordinator.enableAnalytics(webView, projectToken: postHogToken, host: postHogHost)
+            }
         }
         webView.loadHTMLString(
             YouTubeEmbedKt.youtubeEmbedHtml(appId: appId, samplePreview: preview),
@@ -66,8 +74,10 @@ private struct YouTubeWebView: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+        private static var configuredPostHogToken: String?
         var active = false
         private var subscription: CatalogStoreSubscription?
+        private var displayReporter: CatalogDisplayReporter?
         private weak var billingAlert: UIAlertController?
 
         func enableBilling(_ webView: WKWebView, publicKey: String) {
@@ -103,20 +113,51 @@ private struct YouTubeWebView: UIViewRepresentable {
             webView.configuration.userContentController.add(self, name: "singBridgeBilling")
         }
 
+        func enableAnalytics(_ webView: WKWebView, projectToken: String, host: String) {
+            if Self.configuredPostHogToken != projectToken {
+                let config = PostHogConfig(
+                    projectToken: projectToken,
+                    host: host.isEmpty ? PostHogConfig.defaultHost : host
+                )
+                config.captureApplicationLifecycleEvents = false
+                config.captureScreenViews = false
+                config.captureElementInteractions = false
+                config.captureSwiftUIElementInteractions = false
+                config.capturePushNotificationSubscriptions = false
+                config.capturePushNotificationOpened = false
+                config.enableSwizzling = false
+                config.sessionReplay = false
+                config.preloadFeatureFlags = false
+                config.sendFeatureFlagEvent = false
+                PostHogSDK.shared.setup(config)
+                Self.configuredPostHogToken = projectToken
+            }
+            displayReporter = CatalogDisplayReporter(platform: "ios") { event in
+                PostHogSDK.shared.capture(event.name, properties: event.properties())
+            }
+            webView.configuration.userContentController.add(self, name: "singBridgeAnalytics")
+        }
+
         func disableBilling(_ webView: WKWebView) {
             subscription?.dispose()
             subscription = nil
+            displayReporter = nil
             billingAlert?.dismiss(animated: false)
             webView.configuration.userContentController.removeScriptMessageHandler(forName: "singBridgeBilling")
+            webView.configuration.userContentController.removeScriptMessageHandler(forName: "singBridgeAnalytics")
         }
 
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
             let origin = message.frameInfo.securityOrigin
-            guard message.name == "singBridgeBilling", message.frameInfo.isMainFrame,
+            guard message.frameInfo.isMainFrame,
                   origin.protocol == "https", origin.host == Bundle.main.bundleIdentifier,
                   origin.port == 0 || origin.port == 443,
                   let command = message.body as? String else { return }
-            subscription?.receive(message: command, interactive: active)
+            if message.name == "singBridgeBilling" {
+                subscription?.receive(message: command, interactive: active)
+            } else if message.name == "singBridgeAnalytics" {
+                _ = displayReporter?.receive(message: command)
+            }
         }
 
         func updatePlayback(_ webView: WKWebView) {

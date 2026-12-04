@@ -67,6 +67,15 @@ Supply the platform's public RevenueCat SDK key when building.
 Use an App Store sandbox tester or a Play license tester with the store product available.
 Verify purchase and cancellation, then restore from a fresh install using the same store account and a separate install using a different account.
 
+### Display counts
+
+The [display counts spec](docs/specs/2026-12-04-catalog-display-counts.md) owns per-song lyric display reporting.
+PostHog native Android and iOS SDKs capture only `catalog_lyric_displayed` with `display_id`, `song_id`, `display_mode`, and `platform`, with automatic capture disabled and total app MAU kept separate in App Store Connect and Google Play Console.
+Sample-preview builds and automated tests do not send events to production PostHog.
+
+To enable non-production PostHog verification alongside store sandbox billing, set the Gradle property `SINGBRIDGE_POSTHOG_ANDROID_PROJECT_TOKEN` on Android or the Xcode build setting `SINGBRIDGE_POSTHOG_IOS_PROJECT_TOKEN` on iOS.
+Override `SINGBRIDGE_POSTHOG_HOST` if the project uses a host other than `https://us.i.posthog.com`.
+
 ### Original local demo
 
 On macOS with the Kyoko system voice and FFmpeg installed:

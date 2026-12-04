@@ -84,3 +84,42 @@ test('Xcode script rejects archives in every configuration and permits Debug bui
     rmSync(root, { recursive: true });
   }
 });
+
+test('Xcode analytics script rejects release archives without PostHog token', () => {
+  const project = readFileSync(
+    new URL('../iosApp/project.yml', import.meta.url),
+    'utf8',
+  );
+  const script = project
+    .match(
+      /- name: Verify release analytics configuration\n        script: \|\n([\s\S]*?)        basedOnDependencyAnalysis:/,
+    )[1]
+    .replace(/^          /gm, '');
+  for (const [action, configuration, token, accepted] of [
+    ['build', 'Debug', '', true],
+    ['install', 'Debug', '', false],
+    ['build', 'Release', '', false],
+    ['install', 'Release', '', false],
+    ['build', 'Release', 'phc_test_token', true],
+    ['install', 'Release', 'phc_test_token', true],
+  ]) {
+    const result = spawnSync('/bin/bash', ['-c', script], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        ACTION: action,
+        CONFIGURATION: configuration,
+        SINGBRIDGE_POSTHOG_IOS_PROJECT_TOKEN: token,
+      },
+    });
+    if (accepted) {
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+    } else {
+      assert.notEqual(result.status, 0);
+      assert.match(
+        result.stdout + result.stderr,
+        /Production PostHog configuration is missing/,
+      );
+    }
+  }
+});
