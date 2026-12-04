@@ -96,6 +96,7 @@ Piña
 pinact
 Pkotlin
 Postype
+RevenueCat
 romaji
 SANDBOXING
 sarif

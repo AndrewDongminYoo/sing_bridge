@@ -7,6 +7,12 @@ internal fun youtubeLyricsHtml(): String = """
     </section>
     <div id="lyric-window" tabindex="0" aria-label="가사">
     <p id="lyrics-placeholder">가사를 불러오고 있어요…</p>
+    <div id="subscription-actions" hidden>
+    <button id="subscribe" type="button" hidden>월간 구독</button>
+    <button id="restore-purchase" type="button" hidden>구매 복원</button>
+    <button id="retry-subscription" type="button" hidden>다시 확인</button>
+    <p id="subscription-notice" role="status" class="caption"></p>
+    </div>
     <div id="lyrics-timing" role="group" aria-label="시간에 맞춘 가사" hidden></div>
     <p id="lyrics-plain" class="lyric-plain"></p>
     <button id="practice-credits" class="text-action" type="button">

@@ -52,6 +52,21 @@ When the catalog page loads, it removes the former saved practices and pronuncia
 Under **노래 찾기 → 이전 공유 코드**, entering a former sharing message shows that sharing has ended without opening the video or requesting lyrics.
 Personal audio/LRC imports use separate native storage and are unaffected.
 
+### Store sandbox
+
+The [subscription spec](docs/specs/2026-12-03-catalog-subscription.md) owns pricing and restore acceptance.
+RevenueCat KMP uses an anonymous App User ID and checks the `catalog_lyrics` entitlement for the current platform's store.
+Configure one monthly package in the current offering, attach each platform's product to that entitlement, and use an auto-renewing Play base plan.
+Use RevenueCat's default **Transfer to new App User ID** restore behavior and keep App Store Family Sharing and introductory offers disabled for this product.
+Debug builds with an unset SDK key open the original sample preview without billing.
+With billing enabled, **구매 복원** is available from the song list even when YouTube is unavailable.
+
+To enable store sandbox billing on Android, set the Gradle property `SINGBRIDGE_REVENUECAT_ANDROID_PUBLIC_KEY`.
+On iOS, pass `SINGBRIDGE_REVENUECAT_IOS_PUBLIC_KEY` as an Xcode build setting.
+Supply the platform's public RevenueCat SDK key when building.
+Use an App Store sandbox tester or a Play license tester with the store product available.
+Verify purchase and cancellation, then restore from a fresh install using the same store account and a separate install using a different account.
+
 ### Original local demo
 
 On macOS with the Kyoko system voice and FFmpeg installed:
@@ -77,7 +92,7 @@ Production catalog source is not configured; sample catalog cannot be released
 
 The guard covers Android release builds, iOS Release frameworks, and host Archive builds even when Debug is selected.
 A private file or build flag cannot enable the sample-only release.
-Production delivery, legacy data migration, subscription access, and display counting must be implemented and verified before enabling distribution.
+Production delivery, store sandbox verification, and display counting remain release requirements.
 
 Verify actual entry points, distinguishing the intended rejection from SDK or signing errors:
 
@@ -195,7 +210,8 @@ Compose supplies the shared UI and resources.
 Media3 supplies Android playback and audio-focus handling.
 Coroutines poll actual playback position for lyric highlighting.
 AVPlayer is supplied by iOS.
-Local playback and sample catalog practice add no third-party playback wrapper, networking client, database, or backend.
+RevenueCat KMP handles subscription billing on Android and iOS.
+AndroidX WebKit limits billing messages to the catalog document's origin.
 
 When changing dependencies, resolve the tested configurations and regenerate their lockfiles:
 

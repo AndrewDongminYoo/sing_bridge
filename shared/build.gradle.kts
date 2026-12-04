@@ -42,7 +42,14 @@ kotlin {
             isStatic = true
         }
     }
+    applyDefaultHierarchyTemplate()
     sourceSets {
+        val mobileMain = create("mobileMain") {
+            dependsOn(commonMain.get())
+            dependencies {
+                implementation(libs.revenuecat.kmp.core)
+            }
+        }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
@@ -53,8 +60,17 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
-        androidMain.dependencies {
-            implementation(libs.androidx.media3.exoplayer)
+        androidMain {
+            dependsOn(mobileMain)
+            dependencies {
+                implementation(libs.androidx.media3.exoplayer)
+            }
+        }
+        iosMain {
+            dependsOn(mobileMain)
+        }
+        named { it.startsWith("ios") }.configureEach {
+            languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")
         }
     }
 }

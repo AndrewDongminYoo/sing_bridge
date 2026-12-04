@@ -18,6 +18,8 @@
     <string>$(CURRENT_PROJECT_VERSION)</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
+    <key>RevenueCatPublicKey</key>
+    <string>$(SINGBRIDGE_REVENUECAT_IOS_PUBLIC_KEY)</string>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UISupportedInterfaceOrientations</key>

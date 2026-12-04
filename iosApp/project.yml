@@ -13,6 +13,10 @@ targets:
     platform: iOS
     sources:
       - SingBridge
+    attributes:
+      SystemCapabilities:
+        com.apple.InAppPurchase:
+          enabled: 1
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.andrewdongminyoo.singbridge

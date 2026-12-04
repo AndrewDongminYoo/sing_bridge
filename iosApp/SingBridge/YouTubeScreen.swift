@@ -39,8 +39,13 @@ private struct YouTubeWebView: UIViewRepresentable {
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = context.coordinator
         let appId = Bundle.main.bundleIdentifier!
+        let publicKey = Bundle.main.object(forInfoDictionaryKey: "RevenueCatPublicKey") as? String ?? ""
+        let preview = publicKey.isEmpty
+        if !preview {
+            context.coordinator.enableBilling(webView, publicKey: publicKey)
+        }
         webView.loadHTMLString(
-            YouTubeEmbedKt.youtubeEmbedHtml(appId: appId),
+            YouTubeEmbedKt.youtubeEmbedHtml(appId: appId, samplePreview: preview),
             baseURL: URL(string: "https://\(appId)/")!
         )
         return webView
@@ -52,6 +57,7 @@ private struct YouTubeWebView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
+        coordinator.disableBilling(webView)
         webView.pauseAllMediaPlayback()
         webView.setAllMediaPlaybackSuspended(true)
         webView.stopLoading()
@@ -59,8 +65,59 @@ private struct YouTubeWebView: UIViewRepresentable {
         webView.loadHTMLString("", baseURL: nil)
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var active = false
+        private var subscription: CatalogStoreSubscription?
+        private weak var billingAlert: UIAlertController?
+
+        func enableBilling(_ webView: WKWebView, publicKey: String) {
+            subscription = CatalogStoreSubscription(
+                publicKey: publicKey,
+                android: false,
+                evaluate: { [weak webView] script in
+                    webView?.evaluateJavaScript(script, completionHandler: nil)
+                },
+                confirm: { [weak self, weak webView] price in
+                    guard let self, self.active,
+                          let presenter = webView?.window?.rootViewController,
+                          presenter.presentedViewController == nil else {
+                        self?.subscription?.completePurchaseConfirmation(accepted: false)
+                        return
+                    }
+                    let alert = UIAlertController(
+                        title: "월간 구독",
+                        message: "매월 \(price) · 해지하기 전까지 자동으로 갱신돼요. App Store에서 구독을 관리할 수 있어요.",
+                        preferredStyle: .alert
+                    )
+                    alert.addAction(UIAlertAction(title: "취소", style: .cancel) { [weak self] _ in
+                        self?.subscription?.completePurchaseConfirmation(accepted: false)
+                    })
+                    alert.addAction(UIAlertAction(title: "계속", style: .default) { [weak self] _ in
+                        guard let self else { return }
+                        self.subscription?.completePurchaseConfirmation(accepted: self.active)
+                    })
+                    self.billingAlert = alert
+                    presenter.present(alert, animated: true)
+                }
+            )
+            webView.configuration.userContentController.add(self, name: "singBridgeBilling")
+        }
+
+        func disableBilling(_ webView: WKWebView) {
+            subscription?.dispose()
+            subscription = nil
+            billingAlert?.dismiss(animated: false)
+            webView.configuration.userContentController.removeScriptMessageHandler(forName: "singBridgeBilling")
+        }
+
+        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            let origin = message.frameInfo.securityOrigin
+            guard message.name == "singBridgeBilling", message.frameInfo.isMainFrame,
+                  origin.protocol == "https", origin.host == Bundle.main.bundleIdentifier,
+                  origin.port == 0 || origin.port == 443,
+                  let command = message.body as? String else { return }
+            subscription?.receive(message: command, interactive: active)
+        }
 
         func updatePlayback(_ webView: WKWebView) {
             if active {
