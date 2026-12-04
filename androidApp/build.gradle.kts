@@ -3,10 +3,12 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
-val postHogAndroidProjectToken =
-    providers.gradleProperty("SINGBRIDGE_POSTHOG_ANDROID_PROJECT_TOKEN").getOrElse("")
-val postHogHost =
-    providers.gradleProperty("SINGBRIDGE_POSTHOG_HOST").getOrElse("https://us.i.posthog.com")
+val postHogAndroidProjectToken = providers.gradleProperty("SINGBRIDGE_POSTHOG_ANDROID_PROJECT_TOKEN")
+    .orElse(providers.environmentVariable("SINGBRIDGE_POSTHOG_ANDROID_PROJECT_TOKEN"))
+    .getOrElse("")
+val postHogHost = providers.gradleProperty("SINGBRIDGE_POSTHOG_HOST")
+    .orElse(providers.environmentVariable("SINGBRIDGE_POSTHOG_HOST"))
+    .getOrElse("https://us.i.posthog.com")
 
 val verifyReleaseAnalytics = tasks.register("verifyReleaseAnalytics") {
     group = "verification"
@@ -52,7 +54,9 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["revenueCatPublicKey"] =
-            providers.gradleProperty("SINGBRIDGE_REVENUECAT_ANDROID_PUBLIC_KEY").getOrElse("")
+            providers.gradleProperty("SINGBRIDGE_REVENUECAT_ANDROID_PUBLIC_KEY")
+                .orElse(providers.environmentVariable("SINGBRIDGE_REVENUECAT_ANDROID_PUBLIC_KEY"))
+                .getOrElse("")
         manifestPlaceholders["postHogProjectToken"] = postHogAndroidProjectToken
         manifestPlaceholders["postHogHost"] = postHogHost
     }
