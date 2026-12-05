@@ -10,15 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.andrewdongminyoo.singbridge.resources.Res
 import io.github.andrewdongminyoo.singbridge.resources.noto_sans_jp
 import io.github.andrewdongminyoo.singbridge.resources.noto_sans_kr
-import org.jetbrains.compose.resources.Font
-import org.jetbrains.compose.resources.FontResource
 
 internal object SingBridgeColors {
     val accent = Color(0xFFE8BE62)
@@ -77,9 +74,16 @@ private val lightColors = lightColorScheme(
     surface = SingBridgeColors.surface,
 )
 
+private val koreanFontWeights = listOf(FontWeight.Normal, FontWeight.Bold)
+private val japaneseFontWeights = listOf(FontWeight.Bold)
+
 @Composable
 fun SingBridgeTheme(content: @Composable () -> Unit) {
-    val korean = notoFontFamily(Res.font.noto_sans_kr)
+    val korean = rememberVariableFontFamily(
+        key = "noto_sans_kr",
+        resource = Res.font.noto_sans_kr,
+        weights = koreanFontWeights,
+    )
     val typography = remember(korean) {
         val display = textStyle(korean, FontWeight.Bold, 30, 40)
         val section = textStyle(korean, FontWeight.Bold, 18, 28)
@@ -125,30 +129,19 @@ internal class SingBridgeLyricTypography(val original: TextStyle, val reading: T
 
 @Composable
 internal fun singBridgeLyricTypography(): SingBridgeLyricTypography {
-    val japaneseBold = notoBold(Res.font.noto_sans_jp)
+    val japanese = rememberVariableFontFamily(
+        key = "noto_sans_jp",
+        resource = Res.font.noto_sans_jp,
+        weights = japaneseFontWeights,
+    )
     val korean = MaterialTheme.typography.labelLarge.fontFamily
-    return remember(japaneseBold, korean) {
+    return remember(japanese, korean) {
         SingBridgeLyricTypography(
-            original = textStyle(FontFamily(japaneseBold), FontWeight.Bold, 18, 29),
+            original = textStyle(japanese, FontWeight.Bold, 18, 29),
             reading = textStyle(korean, FontWeight.Bold, 20, 30),
         )
     }
 }
-
-@Composable
-private fun notoFontFamily(resource: FontResource): FontFamily {
-    val regular = Font(
-        resource,
-        FontWeight.Normal,
-        variationSettings = FontVariation.Settings(FontVariation.weight(400)),
-    )
-    val bold = notoBold(resource)
-    return remember(regular, bold) { FontFamily(regular, bold) }
-}
-
-@Composable
-private fun notoBold(resource: FontResource) =
-    Font(resource, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700)))
 
 private fun textStyle(family: FontFamily?, weight: FontWeight, size: Int, lineHeight: Int) = TextStyle(
     fontFamily = family,
