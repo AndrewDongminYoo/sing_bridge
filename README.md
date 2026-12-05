@@ -61,7 +61,8 @@ Use RevenueCat's default **Transfer to new App User ID** restore behavior and ke
 Debug builds with an unset SDK key open the original sample preview without billing.
 With billing enabled, **구매 복원** is available from the song list even when YouTube is unavailable.
 
-To enable store sandbox billing on Android, set the Gradle property `SINGBRIDGE_REVENUECAT_ANDROID_PUBLIC_KEY`.
+`.env.example` lists every key that this section and the next one use.
+To enable store sandbox billing on Android, set `SINGBRIDGE_REVENUECAT_ANDROID_PUBLIC_KEY` as a Gradle property or an environment variable.
 On iOS, pass `SINGBRIDGE_REVENUECAT_IOS_PUBLIC_KEY` as an Xcode build setting.
 Supply the platform's public RevenueCat SDK key when building.
 Use an App Store sandbox tester or a Play license tester with the store product available.
@@ -73,8 +74,8 @@ The [display counts spec](docs/specs/2026-12-04-catalog-display-counts.md) owns 
 PostHog native Android and iOS SDKs capture only `catalog_lyric_displayed` with `display_id`, `song_id`, `display_mode`, and `platform`, with automatic capture disabled and total app MAU kept separate in App Store Connect and Google Play Console.
 Sample-preview builds and automated tests do not send events to production PostHog.
 
-To enable non-production PostHog verification alongside store sandbox billing, set the Gradle property `SINGBRIDGE_POSTHOG_ANDROID_PROJECT_TOKEN` on Android or the Xcode build setting `SINGBRIDGE_POSTHOG_IOS_PROJECT_TOKEN` on iOS.
-Override `SINGBRIDGE_POSTHOG_HOST` if the project uses a host other than `https://us.i.posthog.com`.
+To enable non-production PostHog verification alongside store sandbox billing, set `SINGBRIDGE_POSTHOG_ANDROID_PROJECT_TOKEN` as a Gradle property or an environment variable on Android, or the Xcode build setting `SINGBRIDGE_POSTHOG_IOS_PROJECT_TOKEN` on iOS.
+Override `SINGBRIDGE_POSTHOG_HOST` the same way on each platform if the project uses a host other than `https://us.i.posthog.com`.
 
 ### Original local demo
 
@@ -101,7 +102,7 @@ Production catalog source is not configured; sample catalog cannot be released
 
 The guard covers Android release builds, iOS Release frameworks, and host Archive builds even when Debug is selected.
 A private file or build flag cannot enable the sample-only release.
-Production delivery, store sandbox verification, and display counting remain release requirements.
+Production delivery, store sandbox verification, and non-production PostHog verification remain release requirements.
 
 Verify actual entry points, distinguishing the intended rejection from SDK or signing errors:
 

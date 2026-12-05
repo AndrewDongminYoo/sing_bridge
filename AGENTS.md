@@ -14,7 +14,7 @@ Keep the official YouTube player visible; catalog lyrics are fetched one song at
 Keep licensed content out of this public repository; decide actual delivery only after final contract review.
 Use only the confirmed original demo for its matching timeline; never substitute another video.
 Release builds must fail while only the sample source exists.
-Subscription access and display counts require follow-up specs before release.
+Subscription access follows `docs/specs/2026-12-03-catalog-subscription.md` and display counts follow `docs/specs/2026-12-04-catalog-display-counts.md`; store sandbox and non-production PostHog verification remain before release.
 Clear the retired WebView practice and pronunciation preference keys at the existing app origin without reading them.
 Keep the retired pronunciation server and saved-practice and sharing paths out of the app.
 Never embed OpenAI credentials or send catalog lyrics to any AI service.
