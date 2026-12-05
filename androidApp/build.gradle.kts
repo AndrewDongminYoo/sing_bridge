@@ -10,17 +10,6 @@ val postHogHost = providers.gradleProperty("SINGBRIDGE_POSTHOG_HOST")
     .orElse(providers.environmentVariable("SINGBRIDGE_POSTHOG_HOST"))
     .getOrElse("https://us.i.posthog.com")
 
-val verifyReleaseAnalytics = tasks.register("verifyReleaseAnalytics") {
-    group = "verification"
-    description = "Rejects release builds when production PostHog configuration is missing"
-    outputs.upToDateWhen { false }
-    doLast {
-        if (postHogAndroidProjectToken.isBlank()) {
-            error("Production PostHog configuration is missing; release builds require display count analytics")
-        }
-    }
-}
-
 tasks.configureEach {
     if (name in
         setOf(
@@ -35,10 +24,14 @@ tasks.configureEach {
         dependsOn(":shared:verifyReleaseCatalog")
         outputs.upToDateWhen { false }
         doFirst {
-            error("Production catalog source is not configured; sample catalog cannot be released")
-            if (postHogAndroidProjectToken.isBlank()) {
-                error("Production PostHog configuration is missing; release builds require display count analytics")
+            // Report every missing release requirement; the catalog line stays first for tools/verify-catalog-release.sh.
+            val problems = buildList {
+                add("Production catalog source is not configured; sample catalog cannot be released")
+                if (postHogAndroidProjectToken.isBlank()) {
+                    add("Production PostHog configuration is missing; release builds require display count analytics")
+                }
             }
+            error(problems.joinToString("\n"))
         }
     }
 }
