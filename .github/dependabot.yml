@@ -4,7 +4,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
-      day: monday
+      day: thursday
       timezone: Asia/Seoul
     open-pull-requests-limit: 3
     groups:
@@ -40,7 +40,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
-      day: monday
+      day: tuesday
       timezone: Asia/Seoul
     open-pull-requests-limit: 2
     # sing_bridge#100 (2026-10-27): Compose Multiplatform 1.12 needs compileSdk 37,
