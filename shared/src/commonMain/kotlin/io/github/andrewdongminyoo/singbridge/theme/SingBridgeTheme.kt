@@ -21,6 +21,9 @@ internal object SingBridgeColors {
     val accent = Color(0xFFE8BE62)
     val background = Color(0xFFFAF7EF)
     val border = Color(0xFFD8E1D9)
+
+    // Boundary of interactive controls: at least 3:1 against background, surface, and subtle (WCAG 1.4.11).
+    val controlBorder = Color(0xFF7A8A81)
     val notice = Color(0xFFF6EDD5)
     val primary = Color(0xFF245E52)
     val secondary = Color(0xFF60756C)
@@ -67,7 +70,7 @@ private val lightColors = lightColorScheme(
     onSecondaryContainer = SingBridgeColors.primary,
     onSurface = SingBridgeColors.text,
     onSurfaceVariant = SingBridgeColors.secondary,
-    outline = SingBridgeColors.border,
+    outline = SingBridgeColors.controlBorder,
     outlineVariant = SingBridgeColors.border,
     primary = SingBridgeColors.primary,
     secondaryContainer = SingBridgeColors.subtle,

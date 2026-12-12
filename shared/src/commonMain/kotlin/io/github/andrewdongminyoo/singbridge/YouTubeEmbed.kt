@@ -21,6 +21,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
           --color-text: #203b34;
           --color-secondary: #60756c;
           --color-border: #d8e1d9;
+          --color-control-border: #7a8a81;
           --color-subtle: #e9f0e9;
           --color-accent: #e8be62;
           --color-notice: #f6edd5;
@@ -57,8 +58,8 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
         main { max-width: 720px; margin: auto; padding: var(--space-24); }
         label, input { display: block; }
         input { width: 100%; padding: var(--space-12); margin: var(--space-8) 0; font: inherit; }
-        input:not([type="checkbox"]) { min-height: var(--touch-target); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); }
-        button { appearance: none; -webkit-appearance: none; min-height: var(--touch-target); padding: var(--space-8) var(--space-12); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-primary); font: 700 var(--type-label) system-ui; cursor: pointer; touch-action: manipulation; }
+        input:not([type="checkbox"]) { min-height: var(--touch-target); border: 1px solid var(--color-control-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-text); }
+        button { appearance: none; -webkit-appearance: none; min-height: var(--touch-target); padding: var(--space-8) var(--space-12); border: 1px solid var(--color-control-border); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-primary); font: 700 var(--type-label) system-ui; cursor: pointer; touch-action: manipulation; }
         button:not(:disabled):active { background: var(--color-subtle); box-shadow: inset 0 0 0 1px var(--color-border); }
         button:disabled { background: var(--color-subtle); color: var(--color-secondary); cursor: default; }
         .button-primary:not(:disabled) { background: var(--color-primary); color: var(--color-background); border-color: var(--color-primary); }
@@ -117,7 +118,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
         .practice-action {
           display: flex; align-items: center; justify-content: center; gap: var(--space-4);
           min-height: var(--touch-target); padding: var(--space-8);
-          border: 1px solid var(--color-border); border-radius: var(--radius-control);
+          border: 1px solid var(--color-control-border); border-radius: var(--radius-control);
           background: var(--color-surface); color: var(--color-primary); font: 700 var(--type-label) system-ui;
         }
         .practice-action .catalog-icon { inline-size: 1.125rem; block-size: 1.125rem; }
@@ -168,6 +169,7 @@ internal fun buildYoutubeEmbedHtml(appId: String, catalogHtml: String, samplePre
           background: var(--color-surface); color: var(--color-text);
         }
         .catalog-card {
+          border-color: var(--color-control-border);
           display: flex; align-items: center; gap: var(--space-12); text-align: start;
           font: var(--type-body) system-ui;
         }

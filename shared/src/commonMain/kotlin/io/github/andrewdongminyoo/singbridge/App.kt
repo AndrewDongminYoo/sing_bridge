@@ -572,7 +572,7 @@ private fun PracticeOutlinedAction(
         modifier = modifier.heightIn(min = SingBridgeDimensions.buttonHeight),
         enabled = enabled,
         shape = SingBridgeShapes.button,
-        border = BorderStroke(SingBridgeDimensions.borderWidth, SingBridgeColors.border),
+        border = BorderStroke(SingBridgeDimensions.borderWidth, SingBridgeColors.controlBorder),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = SingBridgeColors.surface,
             contentColor = SingBridgeColors.primary,
@@ -629,7 +629,7 @@ private fun LyricCard(
         playing && isRepeating -> BorderStroke(SingBridgeDimensions.repeatBorderWidth, SingBridgeColors.accent)
         playing -> null
         isSelected -> BorderStroke(SingBridgeDimensions.borderWidth, SingBridgeColors.accent)
-        else -> BorderStroke(SingBridgeDimensions.borderWidth, SingBridgeColors.border)
+        else -> BorderStroke(SingBridgeDimensions.borderWidth, SingBridgeColors.controlBorder)
     }
     Card(
         modifier = Modifier.fillMaxWidth()
