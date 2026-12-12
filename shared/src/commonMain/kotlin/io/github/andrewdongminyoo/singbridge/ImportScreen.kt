@@ -276,7 +276,7 @@ private fun ImportSecondaryButton(text: String, enabled: Boolean, onClick: () ->
         modifier = Modifier.fillMaxWidth().heightIn(min = SingBridgeDimensions.buttonHeight),
         enabled = enabled,
         shape = SingBridgeShapes.button,
-        border = BorderStroke(SingBridgeDimensions.borderWidth, SingBridgeColors.border),
+        border = BorderStroke(SingBridgeDimensions.borderWidth, SingBridgeColors.controlBorder),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = SingBridgeColors.surface,
             contentColor = SingBridgeColors.primary,
