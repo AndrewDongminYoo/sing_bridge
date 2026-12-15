@@ -1,6 +1,6 @@
 name: SingBridge
 options:
-  bundleIdPrefix: io.github.andrewdongminyoo
+  bundleIdPrefix: kr.donminzzi
   deploymentTarget:
     iOS: '17.2'
 settings:
@@ -26,7 +26,7 @@ targets:
           enabled: 1
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.andrewdongminyoo.singbridge
+        PRODUCT_BUNDLE_IDENTIFIER: kr.donminzzi.singbridge
         INFOPLIST_FILE: SingBridge/Info.plist
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: '1'

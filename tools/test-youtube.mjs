@@ -21,10 +21,7 @@ function fixture({
   storageUnavailable = false,
 } = {}) {
   const html = fragment('YouTubeEmbed')
-    .replaceAll(
-      '__APP_ORIGIN__',
-      'https://io.github.andrewdongminyoo.singbridge',
-    )
+    .replaceAll('__APP_ORIGIN__', 'https://kr.donminzzi.singbridge')
     .replace('__SAMPLE_PREVIEW__', String(samplePreview))
     .replace('__LYRICS__', () => fragment('YouTubeLyrics'))
     .replace('__CATALOG__', () => catalogFragment(timeline));
