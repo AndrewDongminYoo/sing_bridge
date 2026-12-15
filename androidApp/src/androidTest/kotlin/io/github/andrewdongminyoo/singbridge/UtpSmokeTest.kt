@@ -12,7 +12,7 @@ class UtpSmokeTest {
     @Test
     fun installedPackageHasLaunchableActivity() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("io.github.andrewdongminyoo.singbridge", context.packageName)
+        assertEquals("kr.donminzzi.singbridge", context.packageName)
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
         assertNotNull(intent)
         assertEquals("io.github.andrewdongminyoo.singbridge.MainActivity", intent?.component?.className)

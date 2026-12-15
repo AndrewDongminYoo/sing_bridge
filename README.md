@@ -188,7 +188,7 @@ Use an explicit emulator ID to install it:
 
 ```bash
 adb -s emulator-5554 install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
-adb -s emulator-5554 shell am start -n io.github.andrewdongminyoo.singbridge/.MainActivity
+adb -s emulator-5554 shell am start -n kr.donminzzi.singbridge/io.github.andrewdongminyoo.singbridge.MainActivity
 ```
 
 ## iOS

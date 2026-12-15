@@ -51,7 +51,9 @@ See the README for the actual Android and iOS Archive checks.
 
 ### Migration of earlier practice data
 
-Keep the WebView's original HTTPS base URL and DOM storage enabled so upgrades can remove the retired keys.
+Keep the WebView's app-ID HTTPS base URL and DOM storage enabled so upgrades can remove the retired keys.
+The store app ID became `kr.donminzzi.singbridge` before the first store upload; builds with the former ID install as a separate app, so their data is not migrated.
+The Kotlin packages and Android namespace keep `io.github.andrewdongminyoo.singbridge`.
 The shared page attempts the bounded cleanup on each page load so an unavailable store can be retried without blocking practice.
 
 ### Tab hosting

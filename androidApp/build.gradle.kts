@@ -40,7 +40,7 @@ android {
     namespace = "io.github.andrewdongminyoo.singbridge"
     compileSdk = 36
     defaultConfig {
-        applicationId = "io.github.andrewdongminyoo.singbridge"
+        applicationId = "kr.donminzzi.singbridge"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

@@ -19,14 +19,14 @@ class YouTubeEmbedTest {
     @Test
     fun templateMarkersInCatalogDataAreNotReplacedAgain() {
         val catalog = youtubeCatalogHtml("""[{"time":0,"text":"__LYRICS__ __CATALOG__ __APP_ORIGIN__"}]""")
-        val html = buildYoutubeEmbedHtml("io.github.andrewdongminyoo.singbridge", catalog)
+        val html = buildYoutubeEmbedHtml("kr.donminzzi.singbridge", catalog)
         assertTrue(html.contains("\"text\":\"__LYRICS__ __CATALOG__ __APP_ORIGIN__\""))
     }
 
     @Test
     fun usesInstalledAppIdentityAndRejectsHtmlInjection() {
-        val html = youtubeEmbedHtml("io.github.andrewdongminyoo.singbridge")
-        assertTrue(html.contains("origin: 'https://io.github.andrewdongminyoo.singbridge'"))
+        val html = youtubeEmbedHtml("kr.donminzzi.singbridge")
+        assertTrue(html.contains("origin: 'https://kr.donminzzi.singbridge'"))
         assertFalse(html.contains("__APP_ORIGIN__"))
         assertFailsWith<IllegalArgumentException> { youtubeEmbedHtml("app';alert(1)//") }
         assertFailsWith<IllegalArgumentException> { youtubeEmbedHtml("") }
@@ -34,7 +34,7 @@ class YouTubeEmbedTest {
 
     @Test
     fun assemblesCatalogWithOnlyRetiredStorageCleanupAndShareNotice() {
-        val html = youtubeEmbedHtml("io.github.andrewdongminyoo.singbridge")
+        val html = youtubeEmbedHtml("kr.donminzzi.singbridge")
         assertTrue(html.contains("id=\"catalog-list\""))
         assertTrue(html.contains("id=\"credits-screen\""))
         assertTrue(html.contains("const catalogLyricSource"))
