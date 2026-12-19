@@ -54,9 +54,13 @@ class SongLibraryTest {
         var saves = 0
         val candidate = object : AudioPlayer {
             override fun snapshot() = snapshot
+
             override fun play() = Unit
+
             override fun pause() = Unit
+
             override fun seekTo(positionMs: Long) = Unit
+
             override fun release() {
                 releases++
             }
@@ -182,14 +186,19 @@ private class ImportTestPlayer : AudioPlayer {
     var playing = false
     var releaseCount = 0
     val released get() = releaseCount > 0
+
     override fun snapshot() = PlaybackSnapshot(isReady = true, isPlaying = playing)
+
     override fun play() {
         playing = true
     }
+
     override fun pause() {
         playing = false
     }
+
     override fun seekTo(positionMs: Long) = Unit
+
     override fun release() {
         releaseCount++
     }
