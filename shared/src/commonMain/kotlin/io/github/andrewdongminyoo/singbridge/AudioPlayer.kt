@@ -10,8 +10,12 @@ data class PlaybackSnapshot(
 
 interface AudioPlayer {
     fun snapshot(): PlaybackSnapshot
+
     fun play()
+
     fun pause()
+
     fun seekTo(positionMs: Long)
+
     fun release()
 }
