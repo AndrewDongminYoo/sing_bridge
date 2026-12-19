@@ -124,6 +124,15 @@ jobs:
             fi
             timeout 20s adb -s "$ANDROID_SERIAL" emu kill > /dev/null 2>&1 || true
             kill "$emulator_pid" > /dev/null 2>&1 || true
+            # An emulator that ignores the signal must not hold the job until its time limit.
+            for _ in {1..30}; do
+              kill -0 "$emulator_pid" 2> /dev/null || break
+              sleep 1
+            done
+            if kill -0 "$emulator_pid" 2> /dev/null; then
+              echo "Emulator did not stop within 30 seconds; forcing it to stop"
+              kill -KILL "$emulator_pid" > /dev/null 2>&1 || true
+            fi
             wait "$emulator_pid" > /dev/null 2>&1 || true
           }
           trap cleanup EXIT
