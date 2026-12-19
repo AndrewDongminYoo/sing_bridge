@@ -129,6 +129,14 @@ private struct YouTubeWebView: UIViewRepresentable {
                 config.sessionReplay = false
                 config.preloadFeatureFlags = false
                 config.sendFeatureFlagEvent = false
+                config.setBeforeSend { event in
+                    guard let properties = CatalogDisplayAnalyticsKt.outgoingDisplayProperties(
+                        eventName: event.event,
+                        properties: event.properties
+                    ) else { return nil }
+                    event.properties = properties
+                    return event
+                }
                 PostHogSDK.shared.setup(config)
                 Self.configuredPostHogToken = projectToken
             }
