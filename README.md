@@ -72,6 +72,8 @@ Verify purchase and cancellation, then restore from a fresh install using the sa
 
 The [display counts spec](docs/specs/2026-12-04-catalog-display-counts.md) owns per-song lyric display reporting.
 PostHog native Android and iOS SDKs capture only `catalog_lyric_displayed` with `display_id`, `song_id`, `display_mode`, and `platform`, with automatic capture disabled and total app MAU kept separate in App Store Connect and Google Play Console.
+The app removes the properties that the SDKs add and disables location lookup.
+Enable **Discard client IP data** in the PostHog project settings, because the app cannot stop the server from storing the request's IP address.
 Sample-preview builds and automated tests do not send events to production PostHog.
 
 To enable non-production PostHog verification alongside store sandbox billing, set `SINGBRIDGE_POSTHOG_ANDROID_PROJECT_TOKEN` as a Gradle property or an environment variable on Android, or the Xcode build setting `SINGBRIDGE_POSTHOG_IOS_PROJECT_TOKEN` on iOS.

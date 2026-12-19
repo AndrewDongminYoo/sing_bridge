@@ -25,6 +25,13 @@ internal object PostHogAnalyticsClient {
             sessionReplay = false
             preloadFeatureFlags = false
             sendFeatureFlagEvent = false
+            addBeforeSend { event ->
+                outgoingDisplayProperties(event.event, event.properties.orEmpty())?.let { approved ->
+                    val properties = mutableMapOf<String, Any>()
+                    approved.forEach { (key, value) -> if (value != null) properties[key] = value }
+                    event.copy(properties = properties).also { it.options = event.options }
+                }
+            }
         }
         PostHogAndroid.setup(context.applicationContext, config)
         configuredToken = normalizedToken
