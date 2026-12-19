@@ -159,10 +159,12 @@ fun App(
     var scrollRequest by remember(session) { mutableIntStateOf(0) }
     var previousSelectedLine by remember(session) { mutableIntStateOf(state.selectedLine) }
     val listState = rememberLazyListState()
+
     fun update(action: () -> Unit) {
         action()
         state = session.screenState(player.snapshot())
     }
+
     fun movePhrase(action: () -> Unit) {
         update(action)
         scrollRequest++
