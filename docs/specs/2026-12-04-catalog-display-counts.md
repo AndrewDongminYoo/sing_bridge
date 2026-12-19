@@ -43,6 +43,10 @@ Include only these properties:
 - `display_mode`: `original-only` or `original-with-hangul`.
 - `platform`: `android` or `ios`.
 
+The PostHog SDKs add device, OS, and app properties to every event, so the app removes them before an event is queued.
+Two PostHog control properties accompany the four above: `$geoip_disable` stops location lookup, and `$process_person_profile` keeps events anonymous.
+Enable **Discard client IP data** in each PostHog project, because the server otherwise stores the request's IP address.
+
 Never include lyric text, Hangul transliteration text, user input, or personal-file metadata in analytics events, logs, or crash reports.
 
 Each practice session dispatches `catalog_lyric_displayed` at most once across the WebView-to-native bridge.

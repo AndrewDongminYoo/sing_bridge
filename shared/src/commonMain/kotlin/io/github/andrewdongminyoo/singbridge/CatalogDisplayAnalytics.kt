@@ -6,6 +6,8 @@ private val UUID_PATTERN = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89a
 private val SONG_ID_PATTERN = Regex("^[a-z0-9-]+$")
 private val ALLOWED_DISPLAY_MODES = setOf("original-only", "original-with-hangul")
 private val ALLOWED_PLATFORMS = setOf("android", "ios")
+private val OUTGOING_PROPERTIES =
+    setOf("display_id", "display_mode", "platform", "song_id", "\$process_person_profile")
 
 data class CatalogDisplayEvent(
     val name: String,
@@ -20,6 +22,18 @@ data class CatalogDisplayEvent(
         "platform" to platform,
         "song_id" to songId,
     )
+}
+
+/**
+ * Filters an event right before the PostHog SDK queues it, after the SDK added its own context.
+ *
+ * Returns null for any event other than the display event, which the caller must drop.
+ * `$geoip_disable` stops the server from deriving a location from the IP address, and
+ * `$process_person_profile` keeps the event anonymous when the SDK sets it.
+ */
+fun outgoingDisplayProperties(eventName: String, properties: Map<String, Any?>): Map<String, Any?>? {
+    if (eventName != DISPLAY_EVENT_NAME) return null
+    return properties.filterKeys { it in OUTGOING_PROPERTIES } + ("\$geoip_disable" to true)
 }
 
 /**

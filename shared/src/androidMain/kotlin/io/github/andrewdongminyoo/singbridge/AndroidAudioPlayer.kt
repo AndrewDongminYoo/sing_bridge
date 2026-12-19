@@ -31,7 +31,10 @@ class AndroidAudioPlayer(context: Context, uri: String = sampleAudioUri()) : Aud
     )
 
     override fun play() = player.play()
+
     override fun pause() = player.pause()
+
     override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
+
     override fun release() = player.release()
 }

@@ -57,6 +57,26 @@ class CatalogDisplayAnalyticsTest {
     }
 
     @Test
+    fun outgoingPropertiesDropSdkContextAndDisableLocationLookup() {
+        val event = assertNotNull(
+            parseCatalogDisplayEvent("catalog_lyric_displayed|$validUuid|sample-original|original-only", "ios"),
+        )
+        val captured = event.properties() + mapOf(
+            "\$device_model" to "iPhone17,1",
+            "\$ip" to "192.0.2.1",
+            "\$os_version" to "27.2.1",
+            "\$process_person_profile" to false,
+            "lyric" to "untrusted",
+        )
+
+        assertEquals(
+            event.properties() + mapOf("\$geoip_disable" to true, "\$process_person_profile" to false),
+            outgoingDisplayProperties(event.name, captured),
+        )
+        assertNull(outgoingDisplayProperties("\$screen", captured))
+    }
+
+    @Test
     fun deduplicatesRepeatedDisplayIdsAndAllowsDistinctSessions() {
         val sent = mutableListOf<CatalogDisplayEvent>()
         val reporter = CatalogDisplayReporter(platform = "ios", send = sent::add)
